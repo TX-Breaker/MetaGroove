@@ -1,0 +1,81 @@
+/* MetaGroove guide: a reading page. A light header, an index on the left,
+   how to read the popup first, then recipes as numbered steps and questions
+   that open in place. */
+
+.gd-head { background: var(--mg-surface); color: var(--mg-text); box-shadow: 0 1px 0 var(--mg-border); }
+.gd-head .mg-logo { border-radius: 8px; }
+.gd-head .mg-wordmark { font: 700 var(--mg-fs-xl)/1 var(--mg-font); letter-spacing: 0; text-transform: none; color: var(--mg-text); }
+.gd-bar {
+  width: min(1080px, calc(100% - 40px)); margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; padding: 18px 0;
+}
+.gd-brand { display: flex; align-items: center; gap: 10px; margin: 0; }
+.gd-bar .mg-wordmark { font-size: var(--mg-fs-xl); }
+.gd-ver { font: 500 var(--mg-fs-md)/1 var(--mg-font); color: var(--mg-text-muted); font-variant-numeric: tabular-nums; }
+.gd-figure { display: grid; gap: 10px; max-width: 520px; margin: 4px 0 18px; padding: 14px 16px;
+  background: var(--mg-card); border-radius: var(--mg-r-card); box-shadow: var(--mg-shadow-card); }
+
+
+.gd {
+  width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 48px 0 88px;
+  display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; align-items: start;
+}
+
+/* === Index === */
+
+.gd-toc { position: sticky; top: 24px; display: grid; gap: 10px; font-size: var(--mg-fs-base); }
+.gd-toc__h { margin: 0; font: 600 var(--mg-fs-lg)/1.2 var(--mg-font-strip); font-stretch: semi-condensed; }
+.gd-toc__h a { color: var(--mg-text); text-decoration: none; }
+.gd-toc ol { margin: 0 0 8px; padding: 0; list-style: none; display: grid; border-left: 1px solid var(--mg-border); }
+.gd-toc ol a { display: block; padding: 5px 0 5px 12px; color: var(--mg-text-muted); text-decoration: none; line-height: 1.35; }
+.gd-toc a:hover { color: var(--mg-brand-text); }
+
+/* === Text === */
+
+.gd-main { display: grid; gap: 56px; max-width: 70ch; }
+.gd-main > h1 { margin: 0 0 -44px; font: 700 44px/1.05 var(--mg-font); }
+.gd-lede { margin: 0; font-size: var(--mg-fs-lg); line-height: 1.55; color: var(--mg-text-muted); }
+
+.gd-sec { display: grid; gap: 8px; scroll-margin-top: 24px; }
+.gd-sec > h2 { margin: 0 0 8px; padding-bottom: 10px; border-bottom: 1px solid var(--mg-border); font: 700 28px/1.1 var(--mg-font); }
+
+.gd-recipe { padding: 18px 0 22px; scroll-margin-top: 24px; }
+.gd-recipe + .gd-recipe { border-top: 1px solid var(--mg-border); }
+.gd-recipe h3 { margin: 0 0 12px; font: 600 21px/1.2 var(--mg-font-strip); font-stretch: semi-condensed; }
+.gd-recipe ol { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.gd-recipe li {
+  counter-increment: step; position: relative; padding-left: 36px;
+  font-size: var(--mg-fs-md); line-height: 1.6;
+}
+.gd-recipe li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 1px;
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--mg-brand); color: var(--mg-on-brand);
+  font: 600 13px/1 var(--mg-font-strip); font-stretch: semi-condensed;
+}
+
+.gd-faq { display: grid; }
+.gd-faq details { border-bottom: 1px solid var(--mg-border); }
+.gd-faq summary {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 16px 0; cursor: pointer; list-style: none;
+  font-size: var(--mg-fs-lg); font-weight: 600; line-height: 1.4;
+}
+.gd-faq summary::-webkit-details-marker { display: none; }
+.gd-faq summary::before {
+  content: ""; flex: none; width: 8px; height: 8px; margin-top: 2px;
+  border-right: 2px solid var(--mg-brand-text); border-bottom: 2px solid var(--mg-brand-text);
+  transform: rotate(-45deg); transition: transform var(--mg-dur) var(--mg-ease);
+}
+.gd-faq details[open] summary::before { transform: rotate(45deg); }
+.gd-faq details p { margin: 0; padding: 0 0 18px 20px; color: var(--mg-text-muted); font-size: var(--mg-fs-md); line-height: 1.65; }
+
+.gd-about { display: grid; gap: 10px; color: var(--mg-text-muted); font-size: var(--mg-fs-md); line-height: 1.6; }
+.gd-about p { margin: 0; }
+
+@media (max-width: 860px) {
+  .gd { grid-template-columns: 1fr; gap: 32px; padding-top: 32px; }
+  .gd-toc { position: static; }
+  .gd-main > h1 { font-size: 34px; }
+}

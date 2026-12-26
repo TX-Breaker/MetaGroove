@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- Playwright harness: the REAL YouTube content-script chain runs against a
+     minimal YouTube-like DOM (lockup cards). Assertions are made from the
+     test driver via window.__mgResult after the settle timer. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MG harness — YouTube</title>
+</head>
+<body>
+  <div id="contents">
+    <!-- 13 years ago in Sep 2026 -> range 2013..2014, outside 2010..2012 -->
+    <yt-lockup-view-model class="content-id-abc13yt" id="card-old">
+      <a href="/watch?v=abc13yt"></a>
+      <h3>Old Song 2012</h3>
+      <a href="/@somechannel">Some Channel</a>
+      <span class="ytContentMetadataViewModelMetadataText">Some Channel</span>
+      <span class="ytContentMetadataViewModelMetadataText">85K views</span>
+      <span class="ytContentMetadataViewModelMetadataText">13 years ago</span>
+      <span class="ytBadgeShapeText">3:21</span>
+    </yt-lockup-view-model>
+
+    <!-- fresh video -->
+    <yt-lockup-view-model class="content-id-new2026" id="card-new">
+      <a href="/watch?v=new2026"></a>
+      <h3>Brand New Track</h3>
+      <a href="/@somechannel">Some Channel</a>
+      <span class="ytContentMetadataViewModelMetadataText">Some Channel</span>
+      <span class="ytContentMetadataViewModelMetadataText">2 months ago</span>
+      <span class="ytBadgeShapeText">4:02</span>
+    </yt-lockup-view-model>
+
+    <!-- no date at all: unknown year -->
+    <yt-lockup-view-model class="content-id-nodate" id="card-nodate">
+      <a href="/watch?v=nodate"></a>
+      <h3>No Date Clip</h3>
+      <a href="/@somechannel">Some Channel</a>
+      <span class="ytContentMetadataViewModelMetadataText">Some Channel</span>
+      <span class="ytBadgeShapeText">1:10</span>
+    </yt-lockup-view-model>
+  </div>
+
+  <script>window.__MG_MOCK = {
+    state: {
+      schema: 3,
+      global: {
+        enabled: true,
+        filters: { year: { enabled: true, min: 2010, max: 2012, includeUnknown: false } }
+      },
+      tabOverrides: {},
+      prefs: {
+        theme: 'auto',
+        platforms: { youtube: true, soundcloud: true, youtubeMusic: false },
+        showYearBadge: true,
+        showStatusBadge: true,
+        filterSidebar: true,
+        exploration: { enabled: false, panelOpen: false, autoSelectRelatedChip: false },
+        channelScan: { defaultMode: 'ask' },
+        autoPickSortOrder: false,
+        debugLogs: false
+      },
+      presets: []
+    },
+    years: { abc13yt: 2013 }
+  };</script>
+
+  <script src="mock.js"></script>
+
+  <script src="../../src/shared/platform.js"></script>
+  <script src="../../src/shared/messages.js"></script>
+  <script src="../../src/shared/schema.js"></script>
+  <script src="../../src/shared/i18n.js"></script>
+  <script src="../../src/shared/ui.js"></script>
+  <script src="../../src/shared/insight.js"></script>
+  <script src="../../src/shared/innertube.js"></script>
+  <script src="../../src/shared/core.js"></script>
+  <script src="../../src/shared/page-stats.js"></script>
+  <script src="../../src/content/ui-styles.js"></script>
+  <script src="../../src/content/ui-host.js"></script>
+  <script src="../../src/content/lifecycle.js"></script>
+  <script src="../../src/content/yt/extract.js"></script>
+  <script src="../../src/content/yt/dom-budget.js"></script>
+  <script src="../../src/content/yt/verdicts.js"></script>
+  <script src="../../src/content/yt/chips.js"></script>
+  <script src="../../src/content/yt/year-badge.js"></script>
+  <script src="../../src/content/yt/year-resolver.js"></script>
+  <script src="../../src/content/yt/scan.js"></script>
+  <script src="../../src/content/yt/channel-index.js"></script>
+  <script src="../../src/content/yt/exploration.js"></script>
+  <script src="../../src/content/youtube.js"></script>
+</body>
+</html>

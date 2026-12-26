@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- Playwright harness: the REAL SoundCloud content script against a
+     minimal SoundCloud-like DOM. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MG harness — SoundCloud</title>
+</head>
+<body>
+  <ul>
+    <!-- exact date via <time datetime> -> 2013, inside 2010..2014, but
+         missing the required hashtag -->
+    <li class="soundList__item" id="sc-2013">
+      <a class="soundTitle__title" href="https://soundcloud.com/user/deep-tune"><span>Deep Tune</span></a>
+      <span class="soundTitle__username">Artist One</span>
+      <time datetime="2013-05-01T10:00:00Z">10 years ago</time>
+      <a href="https://soundcloud.com/tags/ambient">ambient</a>
+    </li>
+
+    <!-- 2011 via datetime, has the wanted hashtag: stays visible -->
+    <li class="soundList__item" id="sc-2011-deep">
+      <a class="soundTitle__title" href="https://soundcloud.com/user/warm-dub"><span>Warm Dub</span></a>
+      <span class="soundTitle__username">Artist Two</span>
+      <time datetime="2011-03-03T10:00:00Z">15 years ago</time>
+      <a href="https://soundcloud.com/tags/deep">deep</a>
+    </li>
+  </ul>
+
+  <script>window.__MG_MOCK = {
+    state: {
+      schema: 3,
+      global: {
+        enabled: true,
+        filters: {
+          year: { enabled: true, min: 2010, max: 2014, includeUnknown: false },
+          hashtags: { enabled: true, tags: ['deep'], match: 'any' }
+        }
+      },
+      tabOverrides: {},
+      prefs: {
+        theme: 'auto',
+        platforms: { youtube: true, soundcloud: true, youtubeMusic: false },
+        showYearBadge: true,
+        showStatusBadge: true,
+        filterSidebar: true,
+        exploration: { enabled: false, panelOpen: false, autoSelectRelatedChip: false },
+        channelScan: { defaultMode: 'ask' },
+        autoPickSortOrder: false,
+        debugLogs: false
+      },
+      presets: []
+    },
+    years: {}
+  };</script>
+
+  <script src="mock.js"></script>
+
+  <script src="../../src/shared/platform.js"></script>
+  <script src="../../src/shared/messages.js"></script>
+  <script src="../../src/shared/schema.js"></script>
+  <script src="../../src/shared/i18n.js"></script>
+  <script src="../../src/shared/ui.js"></script>
+  <script src="../../src/shared/insight.js"></script>
+  <script src="../../src/shared/innertube.js"></script>
+  <script src="../../src/shared/core.js"></script>
+  <script src="../../src/shared/page-stats.js"></script>
+  <script src="../../src/content/ui-styles.js"></script>
+  <script src="../../src/content/ui-host.js"></script>
+  <script src="../../src/content/lifecycle.js"></script>
+  <script src="../../src/content/soundcloud.js"></script>
+</body>
+</html>

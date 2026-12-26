@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!-- Playwright harness for the UI MetaGroove draws INSIDE YouTube: the real
+     content-script chain (same list as the manifest, lint checks it) on a
+     YouTube-like page. Query: ?view=channel|watch&lang=en|it&dark=1
+     The URL is rewritten to /@virtualriot/videos or /watch?v=… before the
+     scripts run, so page-type detection sees a real YouTube path; <base>
+     keeps the relative script URLs working. Search and browse requests are
+     answered by the test driver (page.route). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="/test/manual/">
+  <title>MG harness — YouTube UI</title>
+  <style>
+    html { --bg: #fff; --fg: #0f0f0f; --muted: #606060; --thumb: #e5e5e5; }
+    html[dark] { --bg: #0f0f0f; --fg: #f1f1f1; --muted: #aaa; --thumb: #272727; }
+    body { margin: 0; padding: 16px 24px; background: var(--bg); color: var(--fg); font: 14px Roboto, Arial, sans-serif; }
+    #masthead { height: 48px; display: flex; align-items: center; font-weight: 700; }
+    #contents { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 12px; }
+    yt-lockup-view-model { display: grid; gap: 6px; }
+    .thumb { aspect-ratio: 16/9; border-radius: 10px; background: var(--thumb); position: relative; }
+    .ytBadgeShapeText { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.8); color: #fff; font-size: 11px; padding: 1px 4px; border-radius: 4px; }
+    h3 { margin: 0; font-size: 14px; }
+    .ytContentMetadataViewModelMetadataText { display: block; color: var(--muted); font-size: 12px; }
+    .watch { display: grid; grid-template-columns: 1fr 402px; gap: 24px; }
+    .player { aspect-ratio: 16/9; background: #000; border-radius: 12px; }
+    #related { display: grid; gap: 8px; }
+    #related yt-lockup-view-model { grid-template-columns: 168px 1fr; }
+  </style>
+</head>
+<body>
+  <div id="masthead">YouTube</div>
+  <div id="app"></div>
+
+  <script>
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const view = params.get('view') || 'channel';
+      if (params.get('dark')) document.documentElement.setAttribute('dark', '');
+
+      const card = (id, title, channel, ago, dur) => `
+        <yt-lockup-view-model class="content-id-${id}">
+          <a href="/watch?v=${id}" class="thumb"><span class="ytBadgeShapeText">${dur}</span></a>
+          <div>
+            <h3>${title}</h3>
+            <a href="/@${channel.replace(/\s/g, '').toLowerCase()}" class="ytContentMetadataViewModelMetadataText">${channel}</a>
+            <span class="ytContentMetadataViewModelMetadataText">120K views</span>
+            ${ago ? `<span class="ytContentMetadataViewModelMetadataText">${ago}</span>` : ''}
+          </div>
+        </yt-lockup-view-model>`;
+
+      const channelCards = [
+        ['vr2013a', 'Energy Drink', 'Virtual Riot', '13 years ago', '3:52'],
+        ['vr2014a', 'Superhero (VIP)', 'Virtual Riot', '12 years ago', '4:10'],
+        ['vr2016a', 'Throwback Pack', 'Virtual Riot', '10 years ago', '2:45'],
+        ['vr2013b', 'Tonight (live reaction)', 'Virtual Riot', '13 years ago', '12:04'],
+        ['vr2012a', 'Idols', 'Virtual Riot', '14 years ago', '3:38'],
+        ['vrnodat', 'Studio teaser', 'Virtual Riot', '', '0:41'],
+        ['vr2022a', 'Preset Pack Walkthrough', 'Virtual Riot', '4 years ago', '18:20'],
+        ['vr2014b', 'Lucky Stars', 'Virtual Riot', '12 years ago', '4:02']
+      ].map(c => card(...c)).join('');
+
+      const app = document.getElementById('app');
+      if (view === 'watch') {
+        history.replaceState(null, '', '/watch?v=vr2013a');
+        app.innerHTML = `
+          <div class="watch">
+            <div>
+              <div class="player"></div>
+              <h1 class="ytd-watch-metadata" style="font-size:20px">Virtual Riot - Energy Drink</h1>
+              <div id="owner"><div id="channel-name"><a href="/@virtualriot">Virtual Riot</a></div></div>
+            </div>
+            <div id="secondary"><div id="related">
+              ${card('side01', 'Top 10 trending songs today', 'Chart Channel', '2 days ago', '10:01')}
+              ${card('side02', 'Virtual Riot - Idols', 'Virtual Riot', '12 years ago', '3:38')}
+              ${card('side03', 'Lofi beats to study', 'Lofi Radio', '1 year ago', '1:02:00')}
+            </div></div>
+          </div>`;
+      } else {
+        history.replaceState(null, '', '/@virtualriot/videos');
+        app.innerHTML = `<h1 style="font-size:24px"><span>Virtual Riot</span></h1>
+          <ytd-rich-grid-renderer><div id="contents">${channelCards}</div></ytd-rich-grid-renderer>`;
+        document.querySelector('h1').outerHTML = '<yt-page-header-view-model><h1 style="font-size:24px">Virtual Riot</h1></yt-page-header-view-model>';
+      }
+
+      // Channel index seed: the grid a /videos page ships in ytInitialData.
+      window.ytInitialData = { contents: { twoColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { selected: true, content: { richGridRenderer: {
+        contents: [{ continuationItemRenderer: { continuationEndpoint: { continuationCommand: { token: 'page-1' } } } }]
+      } } } }] } } };
+
+      window.__MG_MOCK = {
+        lang: params.get('lang') || 'en',
+        state: {
+          schema: 3,
+          global: { enabled: true, filters: {
+            year: { enabled: true, min: 2012, max: 2014, includeUnknown: false },
+            duration: { enabled: false, minSec: 0, maxSec: null },
+            include: { enabled: false, terms: [] },
+            exclude: { enabled: true, terms: ['reaction'] },
+            alwaysShowChannels: { enabled: false, channels: [] },
+            hashtags: { enabled: false, tags: [], match: 'any' }
+          } },
+          tabOverrides: {},
+          prefs: {
+            theme: 'auto', platforms: { youtube: true, soundcloud: true, youtubeMusic: false },
+            showYearBadge: true, showStatusBadge: true, statusBadgeCorner: params.get('corner') || 'br', filterSidebar: true,
+            exploration: { enabled: true, panelOpen: view === 'watch', autoSelectRelatedChip: false },
+            channelScan: { defaultMode: 'ask' }, autoPickSortOrder: false, debugLogs: false, onboardingDone: true
+          },
+          presets: []
+        },
+        years: { vr2013a: 2013, vr2014a: 2014, vr2016a: 2016, vr2012a: 2012, vr2022a: 2022, vr2014b: 2014 },
+        search: [
+          { videoId: 'sug01', title: 'Virtual Riot - Idols', channel: 'Virtual Riot', publishedText: '12 years ago', lengthText: '3:38' },
+          { videoId: 'sug02', title: 'Virtual Riot - Superhero', channel: 'Virtual Riot', publishedText: '13 years ago', lengthText: '4:10' },
+          { videoId: 'sug03', title: 'Pegboard Nerds & Virtual Riot - Hero', channel: 'Monstercat', publishedText: '12 years ago', lengthText: '4:04' },
+          { videoId: 'sug04', title: 'Energy Drink (Bare Remix)', channel: 'Bare Noize', publishedText: '13 years ago', lengthText: '4:40' },
+          { videoId: 'sug05', title: 'Virtual Riot - Preset Pack 2022', channel: 'Virtual Riot', publishedText: '4 years ago', lengthText: '9:00' }
+        ]
+      };
+    })();
+  </script>
+
+  <script src="mock.js"></script>
+
+  <!-- world: MAIN in the manifest; here everything shares the page's world -->
+  <script src="../../src/content/yt/page-bridge.js"></script>
+  <script src="../../src/shared/platform.js"></script>
+  <script src="../../src/shared/messages.js"></script>
+  <script src="../../src/shared/schema.js"></script>
+  <script src="../../src/shared/i18n.js"></script>
+  <script src="../../src/shared/ui.js"></script>
+  <script src="../../src/shared/insight.js"></script>
+  <script src="../../src/shared/innertube.js"></script>
+  <script src="../../src/shared/core.js"></script>
+  <script src="../../src/shared/page-stats.js"></script>
+  <script src="../../src/content/ui-styles.js"></script>
+  <script src="../../src/content/ui-host.js"></script>
+  <script src="../../src/content/lifecycle.js"></script>
+  <script src="../../src/content/yt/extract.js"></script>
+  <script src="../../src/content/yt/dom-budget.js"></script>
+  <script src="../../src/content/yt/verdicts.js"></script>
+  <script src="../../src/content/yt/chips.js"></script>
+  <script src="../../src/content/yt/year-badge.js"></script>
+  <script src="../../src/content/yt/year-resolver.js"></script>
+  <script src="../../src/content/yt/scan.js"></script>
+  <script src="../../src/content/yt/channel-index.js"></script>
+  <script src="../../src/content/yt/exploration.js"></script>
+  <script src="../../src/content/youtube.js"></script>
+</body>
+</html>

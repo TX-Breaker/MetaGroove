@@ -1,0 +1,66 @@
+{
+  "browser": "Chrome/159.0.8154.34",
+  "youtube": {
+    "dom": {
+      "marked": 60,
+      "kept": 60,
+      "keptNoYearAttr": 0
+    },
+    "scanned": 76,
+    "hidden": 0,
+    "byRule": {
+      "year": 0,
+      "duration": 0,
+      "include": 0,
+      "exclude": 0,
+      "hashtags": 0
+    },
+    "byRuleSum": 0,
+    "sumMatches": true,
+    "approxYears": 0,
+    "years": "2011:19/0 2012:16/0 2013:16/0 2014:9/0",
+    "totalVideos": 237
+  },
+  "soundcloud": {
+    "dom": {
+      "marked": 107,
+      "kept": 0,
+      "keptNoYearAttr": 3
+    },
+    "scanned": 110,
+    "hidden": 107,
+    "byRule": {
+      "year": 107,
+      "duration": 0,
+      "include": 0,
+      "exclude": 0,
+      "hashtags": 0
+    },
+    "byRuleSum": 107,
+    "sumMatches": true,
+    "approxYears": 0,
+    "years": "2017:0/5 2018:0/11 2019:0/7 2020:0/2 2021:0/7 2022:0/1 2023:0/22 2024:0/17 2025:0/17 2026:0/12 unknown:0/6"
+  },
+  "youtube-music": {
+    "dom": {
+      "marked": 13,
+      "kept": 1,
+      "keptNoYearAttr": 0
+    },
+    "scanned": 13,
+    "hidden": 12,
+    "byRule": {
+      "year": 12,
+      "duration": 0,
+      "include": 0,
+      "exclude": 0,
+      "hashtags": 0
+    },
+    "byRuleSum": 12,
+    "sumMatches": true,
+    "approxYears": 0,
+    "years": "2013:1/0 2018:0/1 2019:0/1 2020:0/3 2021:0/1 2022:0/1 2025:0/1 2026:0/4",
+    "totalVideos": null
+  },
+  "errors": {}
+}

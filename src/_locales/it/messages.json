@@ -4,301 +4,1619 @@
     "description": "Extension name"
   },
   "extDescription": {
-    "message": "Advanced content filter for YouTube Music, YouTube and SoundCloud",
-    "description": "Extension description"
+    "message": "Filtra YouTube, YouTube Music e SoundCloud per anno, durata, parole, canali e hashtag. Vedi cosa è stato nascosto e perché."
   },
-  
-  "platformYouTubeMusic": {
-    "message": "🎵 YouTube Music"
+  "cmdToggleFilters": {
+    "message": "Metti in pausa o riattiva MetaGroove in questa scheda"
   },
-  "platformYouTube": {
-    "message": "📺 YouTube"
+  "loading": {
+    "message": "Caricamento…"
   },
-  "platformSoundCloud": {
-    "message": "☁️ SoundCloud"
+  "aboutTitle": {
+    "message": "Informazioni su MetaGroove"
   },
-  "platformUnsupported": {
-    "message": "❌ Sito non supportato"
-  },
-
-  "msgPlatformDisabled": {
-    "message": "Estensione disabilitata. Abilitala nelle Impostazioni Avanzate."
-  },
-  
-  "btnDisabled": {
-    "message": "Disabilitata"
-  },
-  "btnEnabled": {
-    "message": "Abilitata"
-  },
-  "btnApplyFilters": {
-    "message": "Applica"
-  },
-  "btnApplying": {
-    "message": "Applicando..."
-  },
-
-  "explorationMode": {
-    "message": "Modalità Esplorazione (YouTube)"
-  },
-  
   "filterYear": {
-    "message": "Anno di Pubblicazione"
+    "message": "Anno"
   },
   "filterYearFrom": {
-    "message": "Da"
+    "message": "Dal"
   },
   "filterYearTo": {
-    "message": "A"
+    "message": "al"
   },
-  "filterYearShowUnknown": {
-    "message": "Mostra tracce senza anno"
+  "filterYearToday": {
+    "message": "oggi"
   },
-  
+  "filterYearFromOn": {
+    "message": "$1–oggi"
+  },
+  "filterYearInvalid": {
+    "message": "Usa anni dal $1 al $2."
+  },
+  "filterYearOrder": {
+    "message": "Il primo anno deve venire prima del secondo."
+  },
+  "filterYearIncludeUnknown": {
+    "message": "Tieni i video senza data"
+  },
+  "filterYearHint": {
+    "message": "Gli anni sono quelli di caricamento: YouTube parte dal 2005, SoundCloud dal 2008. Lascia vuoto il secondo anno per arrivare a oggi."
+  },
+  "yearQuickLabel": {
+    "message": "Periodi"
+  },
+  "yearQuick2005": {
+    "message": "2005–09"
+  },
+  "yearQuick2010": {
+    "message": "2010–14"
+  },
+  "yearQuick2015": {
+    "message": "2015–19"
+  },
+  "yearQuickLast5": {
+    "message": "Ultimi 5 anni"
+  },
   "filterDuration": {
-    "message": "Durata Brano"
+    "message": "Durata"
   },
-  
-  "filterSearch": {
-    "message": "Cerca nel Titolo/Canale"
+  "filterDurationNoLimit": {
+    "message": "nessun limite"
   },
-  "filterSearchPlaceholder": {
-    "message": "es.: virtual riot, dubstep, skrillex"
+  "filterDurationMinLabel": {
+    "message": "Durata minima"
   },
-  
-  "filterBlacklist": {
-    "message": "Blacklist (Escludi Parole)"
+  "filterDurationMaxLabel": {
+    "message": "Durata massima"
   },
-  "filterBlacklistPlaceholder": {
-    "message": "es.: remix, cover, live"
+  "filterDurationHint": {
+    "message": "Gli elementi senza una durata nota restano sempre."
   },
-  
+  "durationQuickLabel": {
+    "message": "Durate comuni"
+  },
+  "durationQuickNoShorts": {
+    "message": "Niente Shorts (sotto 1 min)"
+  },
+  "durationQuickLongMixes": {
+    "message": "Solo mix (30 min+)"
+  },
+  "filterSummaryAtMost": {
+    "message": "fino a $1"
+  },
+  "filterSummaryAtLeast": {
+    "message": "da $1 in su"
+  },
+  "filterSummaryBetween": {
+    "message": "$1–$2"
+  },
+  "filterInclude": {
+    "message": "Deve contenere"
+  },
+  "filterIncludeHint": {
+    "message": "Tiene solo titoli o canali con almeno una di queste parole."
+  },
+  "filterExclude": {
+    "message": "Nascondi se contiene"
+  },
+  "filterExcludeHint": {
+    "message": "Invio o una virgola aggiungono una parola. Puoi incollare un elenco intero."
+  },
+  "filterAddWord": {
+    "message": "Aggiungi una parola…"
+  },
+  "filterAlways": {
+    "message": "Mostra sempre questi canali"
+  },
+  "filterAlwaysHint": {
+    "message": "Questi canali restano anche quando un altro filtro li nasconderebbe."
+  },
+  "filterAddChannel": {
+    "message": "Nome del canale…"
+  },
+  "filterAddThisChannel": {
+    "message": "Aggiungi $1"
+  },
   "filterHashtags": {
-    "message": "Hashtag Richiesti"
+    "message": "Hashtag"
   },
-  "filterHashtagsPlaceholder": {
-    "message": "es.: #frenchcore, #dubstep"
+  "filterHashtagsHint": {
+    "message": "Solo SoundCloud. I brani senza questi tag vengono nascosti."
   },
-  "filterHashtagsModeAny": {
-    "message": "Almeno uno (ANY)"
+  "filterHashtagsMatch": {
+    "message": "Ai brani serve"
   },
-  "filterHashtagsModeAll": {
-    "message": "Tutti (ALL)"
+  "filterHashtagsAnyLabel": {
+    "message": "Almeno uno"
   },
-  
-  "filterLikes": {
-    "message": "Likes"
+  "filterHashtagsAllLabel": {
+    "message": "Tutti"
   },
-  "filterReposts": {
-    "message": "Reposts"
+  "filterHashtagsAny": {
+    "message": "almeno uno"
   },
-  "filterComments": {
-    "message": "Comments"
+  "filterHashtagsAll": {
+    "message": "tutti"
   },
-  
-  "errorInvalidYear": {
-    "message": "L'anno deve essere tra il 1950 e il 2030"
+  "filterHashtagsNotHere": {
+    "message": "Il filtro hashtag è attivo, ma funziona solo su SoundCloud."
   },
-  "errorYearRange": {
-    "message": "L'anno minimo deve essere inferiore al massimo"
+  "filterAddTag": {
+    "message": "Aggiungi un hashtag…"
   },
-  "errorDurationRange": {
-    "message": "La durata minima deve essere inferiore alla massima"
+  "filterSummaryOneWord": {
+    "message": "1 parola"
   },
-  "errorSaving": {
-    "message": "Errore salvataggio impostazioni"
+  "filterSummaryWords": {
+    "message": "$1 parole"
   },
-  
-  "loading": {
-    "message": "Caricamento..."
+  "filterSummaryOneChannel": {
+    "message": "1 canale"
   },
-  
-  "infoIconTitle": {
-    "message": "Info e Guida"
+  "filterSummaryChannels": {
+    "message": "$1 canali"
   },
-  "settingsIconTitle": {
-    "message": "Impostazioni Avanzate"
+  "filterSummaryOneTag": {
+    "message": "1 tag"
   },
-  
-  "optionsTitle": {
-    "message": "Advanced Settings"
+  "filterSummaryTags": {
+    "message": "$1 tag"
   },
-  "optionsPlatformsSection": {
-    "message": "🌐 Supported Platforms"
+  "filtersSummaryNone": {
+    "message": "Nessun filtro attivo"
   },
-  "optionsPlatformsDescription": {
-    "message": "Enable or disable the extension for specific platforms."
+  "filtersNoneActive": {
+    "message": "nessuno attivo"
   },
-  "warningYTM": {
-    "message": "EXPERIMENTAL - WARNING! This is experimental and should not be enabled because Youtube can ghostban your Youtube channel"
+  "filtersOneActive": {
+    "message": "1 attivo"
   },
-  "optionsApiKeySection": {
-    "message": "🔑 YouTube Data API Key"
+  "filtersActive": {
+    "message": "$1 attivi"
   },
-  "optionsApiKeyDescription": {
-    "message": "MetaGroove uses free HTML fetch to extract video dates from YouTube.com. You can configure a YouTube API key for a more reliable fallback in case of rate limiting."
+  "mgReasonYear": {
+    "message": "$1 · fuori dai tuoi anni"
   },
-  "optionsApiKeyLabel": {
-    "message": "API Key (Optional)"
+  "mgReasonYearUnknown": {
+    "message": "Data non trovata"
   },
-  "optionsApiKeyPlaceholder": {
-    "message": "Enter your YouTube Data API v3 key"
+  "mgReasonDuration": {
+    "message": "$1 min · fuori dalla durata"
   },
-  "optionsApiKeyHint": {
-    "message": "Don't have an API key?"
+  "mgReasonInclude": {
+    "message": "Nessuna delle tue parole"
   },
-  "optionsApiKeyHintLink": {
-    "message": "Get it for free here"
+  "mgReasonExclude": {
+    "message": "Contiene “$1”"
   },
-  "optionsApiKeyHintQuota": {
-    "message": "(10,000 requests/day free)"
+  "mgReasonHashtag": {
+    "message": "Mancano i tuoi hashtag"
   },
-  "btnSaveApiKey": {
-    "message": "Save API Key"
+  "uiRemoveItem": {
+    "message": "Rimuovi $1"
   },
-  "btnRemoveApiKey": {
-    "message": "Remove API Key"
+  "uiSaved": {
+    "message": "Salvato"
   },
-  "optionsCacheSection": {
-    "message": "🗄️ Video Cache Management"
+  "uiSaveFailed": {
+    "message": "Non salvato. Riprova."
   },
-  "optionsCacheDescription": {
-    "message": "The cache stores publication dates of already fetched videos to speed up filtering and avoid repeated network requests."
+  "uiUndo": {
+    "message": "Annulla"
   },
-  "optionsCacheVideos": {
-    "message": "Videos in cache"
+  "uiCancel": {
+    "message": "Annulla"
   },
-  "optionsCacheSize": {
-    "message": "Size"
+  "uiClose": {
+    "message": "Chiudi"
   },
-  "btnRefreshStats": {
-    "message": "🔄 Refresh Stats"
+  "uiOpen": {
+    "message": "Apri"
   },
-  "optionsCacheAutoClean": {
-    "message": "Cache automatically clears after 7 days for each video"
+  "uiOpenSite": {
+    "message": "Apri $1"
   },
-  "btnClearCache": {
-    "message": "🗑️ Clear All Cache"
+  "uiRetry": {
+    "message": "Riprova"
   },
-  "optionsErrorLoading": {
-    "message": "Error loading settings"
+  "uiSave": {
+    "message": "Salva"
   },
-  "optionsApiKeyInvalid": {
-    "message": "Enter a valid API key"
+  "uiDelete": {
+    "message": "Elimina"
   },
-  "optionsSaving": {
-    "message": "Saving..."
+  "uiRename": {
+    "message": "Rinomina"
   },
-  "optionsApiKeySaved": {
-    "message": "✓ API Key saved successfully!"
+  "uiDuplicate": {
+    "message": "Duplica"
   },
-  "optionsErrorSaving": {
-    "message": "Error saving"
+  "uiExport": {
+    "message": "Esporta"
   },
-  "optionsErrorSavingApiKey": {
-    "message": "Error saving API key"
+  "uiApply": {
+    "message": "Applica"
   },
-  "optionsConfirmRemoveApiKey": {
-    "message": "Do you really want to remove the API key?\n\nThe extension will only use free HTML fetch."
+  "uiShow": {
+    "message": "Mostra"
   },
-  "optionsRemoving": {
-    "message": "Removing..."
+  "uiHide": {
+    "message": "Nascondi"
   },
-  "optionsApiKeyRemoved": {
-    "message": "✓ API Key removed"
+  "uiReloadPage": {
+    "message": "Ricarica la pagina"
   },
-  "optionsErrorRemoving": {
-    "message": "Error removing"
+  "unitSeconds": {
+    "message": "$1 s"
   },
-  "optionsErrorRemovingApiKey": {
-    "message": "Error removing API key"
+  "unitMinutes": {
+    "message": "$1 min"
   },
-  "optionsConfirmClearCache": {
-    "message": "Do you really want to clear all video date cache?\n\nThis will force re-fetch of all dates on next visit."
+  "unitHours": {
+    "message": "$1 h"
   },
-  "optionsClearing": {
-    "message": "🗑️ Clearing..."
+  "unitHoursMinutes": {
+    "message": "$1 h $2 min"
   },
-  "optionsCacheCleared": {
-    "message": "✓ Cache cleared successfully!"
+  "unitBytes": {
+    "message": "$1 B"
   },
-  "optionsErrorClearing": {
-    "message": "Error clearing"
+  "unitKilobytes": {
+    "message": "$1 KB"
   },
-  "optionsErrorClearingCache": {
-    "message": "Errore pulizia cache"
+  "unitMegabytes": {
+    "message": "$1 MB"
   },
-
-  "aboutTitle": { "message": "MetaGroove - Info e Guida" },
-  "aboutTagline": { "message": "Filtri musicali avanzati per YouTube, YouTube Music e SoundCloud" },
-  "aboutSectionWhatTitle": { "message": "🎵 Cos'è MetaGroove?" },
-  "aboutWhatP1": { "message": "<strong>MetaGroove</strong> è un'estensione browser gratuita e open-source che aggiunge <strong>filtri avanzati e parametrabili</strong> alle principali piattaforme di streaming musicale." },
-  "aboutWhatP2": { "message": "Permette di filtrare contenuti musicali su <strong>YouTube</strong>, <strong>YouTube Music</strong> e <strong>SoundCloud</strong> in base a criteri come:" },
-  "aboutWhatLi1": { "message": "<strong>Anno di pubblicazione</strong> (es: solo musica 2015-2020)" },
-  "aboutWhatLi2": { "message": "<strong>Durata brano</strong> (es: solo tracce 3-5 minuti)" },
-  "aboutWhatLi3": { "message": "<strong>Ricerca nel titolo/artista</strong> (es: solo tracce che contengono \"remix\")" },
-  "aboutWhatLi4": { "message": "<strong>Modalità Esplorazione</strong> (YouTube): Filtra i suggerimenti mostrando solo i video correlati, rimuovendo il rumore algoritmico." },
-  "aboutUniqueFeatureBox": { "message": "<strong>⚡ Caratteristica Unica:</strong> MetaGroove può estrarre le date di pubblicazione direttamente da YouTube.com, rendendo il filtro anno funzionante anche su YouTube Music dove questa informazione non è normalmente visibile." },
-  
-  "aboutSectionHowTitle": { "message": "📖 Come Si Usa (Guida Step-by-Step)" },
-  "aboutHowStep1Title": { "message": "1️⃣ Apri MetaGroove" },
-  "aboutHowStep1Text": { "message": "Vai su una piattaforma supportata (YouTube, YouTube Music o SoundCloud) e clicca sull'icona di MetaGroove nella barra delle estensioni del browser." },
-  "aboutHowStep2Title": { "message": "2️⃣ Abilita i Filtri Desiderati" },
-  "aboutHowStep2Text": { "message": "Nel popup, <strong>spunta le checkbox</strong> dei filtri che vuoi utilizzare:" },
-  "aboutHowStep2Li1": { "message": "<strong>Anno Pubblicazione:</strong> Imposta anno minimo e massimo" },
-  "aboutHowStep2Li2": { "message": "<strong>Durata Brano:</strong> Usa gli slider per scegliere durata min/max" },
-  "aboutHowStep2Li3": { "message": "<strong>Ricerca Testo:</strong> Inserisci parole chiave separate da virgola (es: \"remix, live\")" },
-  "aboutHowStep3Title": { "message": "3️⃣ Clicca su \"Applica Filtri\"" },
-  "aboutHowStep3Text": { "message": "Dopo aver configurato i filtri, clicca il pulsante <strong>\"Applica Filtri\"</strong>." },
-  "aboutWarningImportant": { "message": "<strong>⏱️ IMPORTANTE - Attendere il Caricamento!</strong>" },
-  "aboutWarningText": { "message": "Dopo aver cliccato \"Applica Filtri\", la pagina si ricaricherà automaticamente. <strong>NON CHIUDERE LA PAGINA</strong> e <strong>ASPETTA</strong> che MetaGroove:" },
-  "aboutWarningLi1": { "message": "Scrolli automaticamente la pagina per caricare tutti i contenuti disponibili" },
-  "aboutWarningLi2": { "message": "Estragga le informazioni (titolo, artista, anno, durata) da ogni traccia" },
-  "aboutWarningLi3": { "message": "Applichi i filtri e nasconda le tracce che non corrispondono" },
-  "aboutProcessingTime": { "message": "⏳ <strong>Tempo di elaborazione:</strong> Da pochi secondi (playlist piccole) fino a 1-2 minuti (canali con centinaia di video). Vedrai i log nella console del browser (F12) per monitorare il progresso." },
-  
-  "aboutHowStep4Title": { "message": "4️⃣ Risultato" },
-  "aboutHowStep4Text": { "message": "Le tracce che <strong>NON corrispondono</strong> ai criteri di filtro verranno <strong>nascoste automaticamente</strong>, lasciando visibili solo quelle che soddisfano tutti i filtri attivi." },
-  "aboutTip": { "message": "<strong>💡 Suggerimento:</strong> Per vedere TUTTE le tracce nuovamente, disabilita i filtri nel popup e clicca \"Applica Filtri\" oppure ricarica manualmente la pagina (F5)." },
-  
-  "aboutSectionWhyTitle": { "message": "💎 Perché è Utile?" },
-  "aboutWhyGrid1Title": { "message": "🎧 DJ e Produttori" },
-  "aboutWhyGrid1Text": { "message": "Trova tracce di un periodo specifico per creare mix tematici (es: \"solo 90s house music\")" },
-  "aboutWhyGrid2Title": { "message": "📚 Ricercatori Musicali" },
-  "aboutWhyGrid2Text": { "message": "Analizza l'evoluzione di un genere filtrando per anno e parole chiave specifiche" },
-  "aboutWhyGrid3Title": { "message": "🎵 Ascoltatori Esigenti" },
-  "aboutWhyGrid3Text": { "message": "Filtra tracce troppo lunghe/corte o trova solo remix/live version" },
-  "aboutWhyGrid4Title": { "message": "📊 Curatori Playlist" },
-  "aboutWhyGrid4Text": { "message": "Crea playlist tematiche filtrando per criteri multipli combinati" },
-  
-  "aboutSectionCreatedTitle": { "message": "🚀 Perché è Nato MetaGroove?" },
-  "aboutCreatedText1": { "message": "MetaGroove nasce dalla <strong>frustrazione</strong> di non poter filtrare efficacemente i contenuti musicali sulle piattaforme di streaming più popolari." },
-  "aboutCreatedText2": { "message": "Le piattaforme come YouTube e SoundCloud offrono milioni di tracce, ma le loro interfacce di ricerca e navigazione sono <strong>limitate e non permettono filtri avanzati</strong> per parametri fondamentali come anno di pubblicazione o durata." },
-  "aboutCreatedText3": { "message": "Questo rende <strong>impossibile</strong> per DJ, produttori musicali, ricercatori e semplici appassionati di musica trovare facilmente contenuti specifici senza dover scrollare manualmente centinaia di risultati." },
-  "aboutMissionBox": { "message": "<strong>🎯 Missione:</strong> Restituire il controllo agli utenti permettendo di <strong>filtrare, organizzare e scoprire musica</strong> secondo i propri criteri, senza dipendere dagli algoritmi delle piattaforme." },
-  
-  "aboutSectionCreatorTitle": { "message": "👨‍💻 Creatore" },
-  "aboutDevelopedBy": { "message": "Sviluppato da" },
-  "aboutCreatorText": { "message": "MetaGroove è un progetto <strong>open-source</strong> sviluppato e mantenuto da <a href=\"https://github.com/TX-Breaker\" class=\"link\" target=\"_blank\">TX-Breaker</a>." },
-  "aboutContributeText": { "message": "Contributi, feedback e segnalazioni bug sono benvenuti! Visita il repository GitHub per contribuire al progetto." },
-  
-  "aboutSectionLicenseTitle": { "message": "⚖️ Licenza e Disclaimer" },
-  "aboutLicenseTitle": { "message": "Licenza" },
-  "aboutLicenseText": { "message": "MetaGroove è rilasciato sotto licenza <strong>MIT License</strong>, che permette:" },
-  "aboutLicenseLi1": { "message": "✅ Uso commerciale e personale" },
-  "aboutLicenseLi2": { "message": "✅ Modifica del codice sorgente" },
-  "aboutLicenseLi3": { "message": "✅ Distribuzione (con attribuzione all'autore originale)" },
-  "aboutLicenseLi4": { "message": "✅ Uso privato senza limitazioni" },
-  "aboutDisclaimerTitle": { "message": "Disclaimer Importante" },
-  "aboutDisclaimerBoxTitle": { "message": "⚠️ Strumento Indipendente" },
-  "aboutDisclaimerBoxText": { "message": "MetaGroove è uno strumento completamente indipendente che:<ul style=\"margin-top: 12px;\"><li>NON ha alcuna affiliazione con YouTube, Google, SoundCloud o altre piattaforme</li><li>NON è sponsorizzato, endorsato o approvato da queste piattaforme</li><li>Opera interamente lato client (nel browser dell'utente)</li><li>NON raccoglie, memorizza o trasmette dati personali</li></ul>" },
-  "aboutPrivacyText": { "message": "<strong>Privacy:</strong> MetaGroove non traccia l'attività dell'utente e non raccoglie dati analytics. Tutte le operazioni di filtraggio avvengono localmente nel browser." },
-  "aboutTosText": { "message": "<strong>Termini di Servizio:</strong> L'utilizzo di MetaGroove non viola i ToS delle piattaforme supportate in quanto l'estensione si limita a nascondere elementi già presenti nella pagina web, senza modificare il contenuto o eludere misure tecniche di protezione." },
-  
-  "aboutSectionSupportTitle": { "message": "❓ Supporto e Segnalazioni" },
-  "aboutSupportText": { "message": "Per segnalare bug, richiedere funzionalità o ottenere supporto:" },
-  "aboutSupportLi1": { "message": "🐛 <strong>Bug Report:</strong> Apri una issue su <a href=\"https://github.com/TX-Breaker/MetaGroove/issues\" class=\"link\" target=\"_blank\">GitHub Issues</a>" },
-  "aboutSupportLi2": { "message": "💡 <strong>Feature Request:</strong> Proponi nuove funzionalità tramite GitHub" },
-  "aboutSupportLi3": { "message": "📖 <strong>Documentazione:</strong> Consulta il <a href=\"https://github.com/TX-Breaker/MetaGroove\" class=\"link\" target=\"_blank\">README su GitHub</a>" },
-  "aboutLikeBox": { "message": "<strong>🌟 Ti piace MetaGroove?</strong><br>Lascia una stella ⭐ su GitHub e condividi il progetto con altri appassionati di musica!" }
+  "platformNameYouTube": {
+    "message": "YouTube"
+  },
+  "platformNameSoundCloud": {
+    "message": "SoundCloud"
+  },
+  "platformNameYouTubeMusic": {
+    "message": "YouTube Music"
+  },
+  "platformExperimental": {
+    "message": "Sperimentale"
+  },
+  "platformExperimentalLong": {
+    "message": "Il supporto è sperimentale e poco collaudato."
+  },
+  "platformOffNote": {
+    "message": "Spento"
+  },
+  "pageTypeChannel": {
+    "message": "Canale"
+  },
+  "pageTypeProfile": {
+    "message": "Profilo"
+  },
+  "pageTypeVideo": {
+    "message": "Video"
+  },
+  "pageTypeSearch": {
+    "message": "Ricerca"
+  },
+  "pageTypeHome": {
+    "message": "Home"
+  },
+  "pageTypeFeed": {
+    "message": "Feed"
+  },
+  "pageTypePlaylist": {
+    "message": "Playlist"
+  },
+  "popupLoading": {
+    "message": "Caricamento…"
+  },
+  "popupLoadFailed": {
+    "message": "MetaGroove non riesce a leggere le impostazioni. Chiudi questa finestra e riaprila."
+  },
+  "popupMenuLabel": {
+    "message": "Altre opzioni"
+  },
+  "popupBrowserPage": {
+    "message": "Pagina del browser"
+  },
+  "popupActive": {
+    "message": "Attivo"
+  },
+  "popupPaused": {
+    "message": "In pausa"
+  },
+  "popupMasterLabel": {
+    "message": "MetaGroove attivo o in pausa"
+  },
+  "menuOptions": {
+    "message": "Opzioni"
+  },
+  "menuGuide": {
+    "message": "Guida"
+  },
+  "menuWelcome": {
+    "message": "Benvenuto"
+  },
+  "menuTheme": {
+    "message": "Tema"
+  },
+  "menuShortcut": {
+    "message": "Scorciatoia pausa"
+  },
+  "shortcutNone": {
+    "message": "non impostata"
+  },
+  "theme_auto": {
+    "message": "Come il sistema"
+  },
+  "theme_light": {
+    "message": "Chiaro"
+  },
+  "theme_dark": {
+    "message": "Scuro"
+  },
+  "popupThisPage": {
+    "message": "Questa pagina"
+  },
+  "popupNoScript": {
+    "message": "MetaGroove parte in questa scheda dopo una ricarica: era già aperta prima dell’installazione o dell’aggiornamento."
+  },
+  "popupPausedHere": {
+    "message": "In pausa in questa scheda. Niente è nascosto."
+  },
+  "popupPausedEverywhere": {
+    "message": "In pausa in tutte le schede. Niente è nascosto."
+  },
+  "popupResume": {
+    "message": "Riattiva"
+  },
+  "popupStatNone": {
+    "message": "Ancora niente controllato qui"
+  },
+  "popupStatPaused": {
+    "message": "In pausa, niente controllato"
+  },
+  "popupStatHiddenLabel": {
+    "message": "nascosti"
+  },
+  "popupStatHiddenLabelOne": {
+    "message": "nascosto"
+  },
+  "nounVideos": {
+    "message": "video"
+  },
+  "nounTracks": {
+    "message": "brani"
+  },
+  "popupLiveUpdate": {
+    "message": "Controlla i nuovi elementi mentre scorri"
+  },
+  "popupOnlyLoaded": {
+    "message": "Solo ciò che la pagina ha caricato finora"
+  },
+  "popupScanRunning": {
+    "message": "Ricerca nel canale"
+  },
+  "popupScanReading": {
+    "message": "Leggo l’elenco del canale: $1 video finora"
+  },
+  "popupScanDone": {
+    "message": "Ricerca finita"
+  },
+  "popupScanStopped": {
+    "message": "Ricerca fermata"
+  },
+  "popupScanStoppedBecause": {
+    "message": "Ricerca fermata: $1"
+  },
+  "popupScanStale": {
+    "message": "Filtri cambiati dopo l’ultima ricerca"
+  },
+  "popupScanKeepsGoing": {
+    "message": "Puoi chiudere questa finestra: la ricerca continua."
+  },
+  "popupScanStop": {
+    "message": "Ferma"
+  },
+  "popupScanRepeat": {
+    "message": "Cerca di nuovo"
+  },
+  "popupPartialTitle": {
+    "message": "La ricerca si è fermata prima della fine."
+  },
+  "popupPartialTitleBecause": {
+    "message": "Fermata presto: $1."
+  },
+  "popupPartialText": {
+    "message": "Più in basso potrebbero esserci altri video. Leggere l’elenco completo arriva più lontano senza caricare la pagina."
+  },
+  "popupPartialTextRetry": {
+    "message": "Più in basso potrebbero esserci altri risultati."
+  },
+  "popupReadFullList": {
+    "message": "Leggi l’elenco completo"
+  },
+  "popupStaleText": {
+    "message": "I filtri sono cambiati: l’ultima ricerca non è più aggiornata."
+  },
+  "popupPrunedText": {
+    "message": "$1 video nascosti sono stati tolti dalla pagina per risparmiare memoria. Ricarica per riaverli."
+  },
+  "popupRevealHidden": {
+    "message": "Mostra i nascosti"
+  },
+  "popupRevealHiddenHint": {
+    "message": "Sbiaditi, ognuno con il suo motivo"
+  },
+  "scanCardTitle": {
+    "message": "Cerca in tutto il canale"
+  },
+  "scanCardTitleSc": {
+    "message": "Tutti i brani dell’elenco"
+  },
+  "scanModeFull": {
+    "message": "Scorri tutto il canale"
+  },
+  "scanModeFullDesc": {
+    "message": "Scorre la pagina al posto tuo: da 1 a 10 minuti, fino a circa 3.500 video."
+  },
+  "scanModeFullDescSc": {
+    "message": "Scorre la pagina al posto tuo fino alla fine dell’elenco."
+  },
+  "scanModeIndex": {
+    "message": "Leggi l’elenco completo"
+  },
+  "scanModeIndexDesc": {
+    "message": "Per i canali enormi: legge fino a circa 12.000 video senza caricare la pagina e mostra quelli giusti in un pannello."
+  },
+  "scanStart": {
+    "message": "Avvia la ricerca"
+  },
+  "scanStartSc": {
+    "message": "Carica tutto l’elenco"
+  },
+  "scanStartFailed": {
+    "message": "La pagina non ha avviato la ricerca. Ricaricala e riprova."
+  },
+  "scanNeedsFilter": {
+    "message": "Prima attiva un filtro: senza filtri non c’è niente da cercare."
+  },
+  "scanAuto": {
+    "message": "Avviala da sola su ogni canale"
+  },
+  "scanAutoSc": {
+    "message": "Fallo da solo su ogni elenco"
+  },
+  "scanSortOldest": {
+    "message": "Il canale verrà ordinato dal più vecchio, così il $1 arriva prima."
+  },
+  "scanSortNewest": {
+    "message": "Il canale resta dal più recente: il $1 è vicino a oggi."
+  },
+  "prefFilterSidebar": {
+    "message": "Filtra la colonna accanto al video"
+  },
+  "prefRelatedChip": {
+    "message": "Porta i chip di YouTube su “Correlati”"
+  },
+  "suggestTitle": {
+    "message": "Suggerimenti degli stessi anni"
+  },
+  "suggestIntro": {
+    "message": "Video dello stesso artista e degli stessi anni, passati dai tuoi filtri. Cercati con la tua sessione YouTube."
+  },
+  "suggestOff": {
+    "message": "I suggerimenti sono spenti."
+  },
+  "suggestTurnOn": {
+    "message": "Attiva i suggerimenti"
+  },
+  "suggestShowPanel": {
+    "message": "Mostra il pannello nella pagina"
+  },
+  "suggestHidePanel": {
+    "message": "Nascondi il pannello"
+  },
+  "unsupportedTitle": {
+    "message": "Qui non c’è niente da filtrare"
+  },
+  "unsupportedText": {
+    "message": "MetaGroove funziona su questi siti. I filtri che imposti valgono per tutti."
+  },
+  "unsupportedEditFilters": {
+    "message": "Modifica i filtri"
+  },
+  "disabledTitle": {
+    "message": "$1 è spento"
+  },
+  "disabledText": {
+    "message": "Le pagine di questo sito si caricano così come sono, senza nascondere niente."
+  },
+  "disabledTurnOn": {
+    "message": "Attiva e ricarica"
+  },
+  "disabledTurnedOn": {
+    "message": "Attivato. Ricarico la pagina…"
+  },
+  "popupFilters": {
+    "message": "Filtri"
+  },
+  "scopeLabel": {
+    "message": "Vale per"
+  },
+  "scopeAllTabs": {
+    "message": "Tutte le schede"
+  },
+  "scopeThisTab": {
+    "message": "Questa scheda"
+  },
+  "scopeAllTabsShort": {
+    "message": "Tutte le schede"
+  },
+  "scopeThisTabShort": {
+    "message": "Solo questa scheda"
+  },
+  "scopeOverrideText": {
+    "message": "Questa scheda ha filtri suoi. Le altre usano quelli comuni."
+  },
+  "scopeBackToGlobal": {
+    "message": "Usa i filtri comuni"
+  },
+  "scopeNowTab": {
+    "message": "Ora questa scheda ha filtri suoi"
+  },
+  "scopeNowGlobal": {
+    "message": "Di nuovo i filtri comuni"
+  },
+  "presetButton": {
+    "message": "Preset"
+  },
+  "presetMenuTitle": {
+    "message": "Passa a un preset"
+  },
+  "presetNone": {
+    "message": "Ancora nessun preset"
+  },
+  "presetSaveAs": {
+    "message": "Salva questi filtri come preset…"
+  },
+  "presetSaveShort": {
+    "message": "Salva come…"
+  },
+  "presetManage": {
+    "message": "Gestisci i preset"
+  },
+  "presetNamePlaceholder": {
+    "message": "Nome del preset"
+  },
+  "presetApplied": {
+    "message": "Passato a “$1”"
+  },
+  "presetUpdated": {
+    "message": "Preset “$1” aggiornato"
+  },
+  "presetSaved": {
+    "message": "Preset “$1” salvato"
+  },
+  "optTitle": {
+    "message": "Opzioni di MetaGroove"
+  },
+  "optNavLabel": {
+    "message": "Sezioni delle opzioni"
+  },
+  "optTabGeneral": {
+    "message": "Generali"
+  },
+  "optTabBehavior": {
+    "message": "Comportamento"
+  },
+  "optTabPlayback": {
+    "message": "Riproduzione"
+  },
+  "optTabPresets": {
+    "message": "Preset"
+  },
+  "optTabData": {
+    "message": "Dati"
+  },
+  "optTabAdvanced": {
+    "message": "Avanzate"
+  },
+  "optGeneralIntro": {
+    "message": "Tema, siti e scorciatoia per la pausa."
+  },
+  "optGroupAppearance": {
+    "message": "Aspetto"
+  },
+  "optThemeDesc": {
+    "message": "“Come il sistema” segue l’impostazione chiara o scura del computer."
+  },
+  "optGroupPlatforms": {
+    "message": "Siti"
+  },
+  "optPlatformYouTubeDesc": {
+    "message": "Home, ricerca, canali e pagine dei video."
+  },
+  "optPlatformSoundCloudDesc": {
+    "message": "Stream, profili e ricerca, più il filtro hashtag."
+  },
+  "optPlatformYouTubeMusicDesc": {
+    "message": "Poco collaudato: qualche elenco può sfuggire."
+  },
+  "optPlatformsReload": {
+    "message": "Accendere o spegnere un sito vale per le pagine che apri o ricarichi dopo."
+  },
+  "optGroupShortcut": {
+    "message": "Scorciatoia da tastiera"
+  },
+  "optShortcutTitle": {
+    "message": "Pausa e ripresa"
+  },
+  "optShortcutDesc": {
+    "message": "Agisce sui filtri della scheda attiva: quelli comuni o quelli suoi."
+  },
+  "optShortcutChange": {
+    "message": "Cambia scorciatoia"
+  },
+  "optShortcutFirefox": {
+    "message": "Per cambiarla: about:addons → menu a ingranaggio → Gestisci scorciatoie estensioni."
+  },
+  "optGroupHelp": {
+    "message": "Aiuto"
+  },
+  "optWelcomeDesc": {
+    "message": "Il benvenuto in tre passi mostrato dopo l’installazione."
+  },
+  "optGuideDesc": {
+    "message": "Ricette passo per passo e risposte alle domande frequenti."
+  },
+  "optBehaviorIntro": {
+    "message": "Cosa disegna MetaGroove nella pagina e cosa fa da solo."
+  },
+  "optGroupInPage": {
+    "message": "Nella pagina"
+  },
+  "optYearBadge": {
+    "message": "Anno esatto accanto alle date"
+  },
+  "optYearBadgeDesc": {
+    "message": "“13 anni fa” riceve una piccola etichetta 2013 quando l’anno esatto è noto."
+  },
+  "optStatusBadge": {
+    "message": "Indicatore di stato"
+  },
+  "optStatusBadgeDesc": {
+    "message": "Una piccola striscia in un angolo: quanti elementi sono nascosti, i tuoi anni e se una ricerca è finita. Cliccala per i dettagli."
+  },
+  "optBadgeCorner": {
+    "message": "Angolo dell’indicatore"
+  },
+  "optBadgeCornerDesc": {
+    "message": "Scegli l’angolo dove dà meno fastidio."
+  },
+  "optCornerTopLeft": {
+    "message": "In alto a sinistra"
+  },
+  "optCornerTopRight": {
+    "message": "In alto a destra"
+  },
+  "optCornerBottomLeft": {
+    "message": "In basso a sinistra"
+  },
+  "optCornerBottomRight": {
+    "message": "In basso a destra"
+  },
+  "optFilterSidebarDesc": {
+    "message": "La colonna accanto a un video di YouTube. Spegnilo per lasciare le proposte di YouTube come sono."
+  },
+  "optGroupSuggestions": {
+    "message": "Suggerimenti"
+  },
+  "optSuggestDesc": {
+    "message": "Un pannello nelle pagine dei video con video dello stesso artista e degli stessi anni. Cercati con la tua sessione YouTube."
+  },
+  "optSuggestOpen": {
+    "message": "Pannello aperto in partenza"
+  },
+  "optSuggestOpenDesc": {
+    "message": "Se è spento, non si cerca niente finché non apri il pannello."
+  },
+  "optRelatedChipDesc": {
+    "message": "Seleziona il filtro “Correlati” di YouTube sopra la colonna, quando c’è."
+  },
+  "optGroupChannels": {
+    "message": "Canali"
+  },
+  "optScanDefault": {
+    "message": "Quando apri un canale con filtri attivi"
+  },
+  "optScanDefaultDesc": {
+    "message": "“Chiedimelo” non avvia mai una ricerca da solo: la propone il popup."
+  },
+  "optScanAsk": {
+    "message": "Chiedimelo"
+  },
+  "optSortOrder": {
+    "message": "Scegli tu l’ordinamento"
+  },
+  "optSortOrderDesc": {
+    "message": "Con un filtro anno, passa il canale a “Meno recenti” quando arriva prima ai tuoi anni. Il popup ti avvisa quando lo fa."
+  },
+  "optGroupCleanup": {
+    "message": "Pulizia della pagina"
+  },
+  "optCleanupNote": {
+    "message": "Queste nascondono sezioni intere e non contano come filtrate: “Mostra i nascosti” non le riporta. In pausa, MetaGroove lascia la pagina com’è."
+  },
+  "optHideShorts": {
+    "message": "Nascondi gli Shorts di YouTube"
+  },
+  "optHideShortsDesc": {
+    "message": "I ripiani di Shorts in ricerca e in Home, gli Shorts in ogni elenco, la voce di menu e la scheda del canale."
+  },
+  "optHideReposts": {
+    "message": "Nascondi i repost di SoundCloud"
+  },
+  "optHideRepostsDesc": {
+    "message": "Nei profili e nel tuo stream resta solo ciò che l’artista ha caricato."
+  },
+  "optPlaybackIntro": {
+    "message": "Come YouTube ti manda il video che stai guardando."
+  },
+  "optGroupStreams": {
+    "message": "Flussi video"
+  },
+  "optSpoofTitle": {
+    "message": "Falsifica i flussi video"
+  },
+  "optSpoofDesc": {
+    "message": "Chiede il video a YouTube come farebbe un’altra app ufficiale e riproduce qui quei flussi. Provalo quando la riproduzione si blocca, carica all’infinito o non parte."
+  },
+  "optSpoofClient": {
+    "message": "App da imitare"
+  },
+  "optSpoofClientDesc": {
+    "message": "Android VR è l’app di Meta Quest, visionOS quella di Apple Vision Pro. Se un video non parte con una, prova l’altra."
+  },
+  "optSpoofNoteTitle": {
+    "message": "Da sapere"
+  },
+  "optSpoofNoteTabs": {
+    "message": "Vale per le schede di YouTube aperte o ricaricate dopo averlo acceso; spegnerlo vale dal video successivo."
+  },
+  "optSpoofNoteKeep": {
+    "message": "Cambiano solo i flussi: titolo, sottotitoli, capitoli, commenti e il tuo account restano quelli di YouTube. Le dirette e le prime visioni non vengono toccate."
+  },
+  "optSpoofNoteOthers": {
+    "message": "I blocchi pubblicità (uBlock Origin, AdGuard) e i selettori di codec (enhanced-h264ify) continuano a funzionare: le loro modifiche alla pagina restano e i formati che rifiutano non vengono usati."
+  },
+  "optSpoofNoteFallback": {
+    "message": "Quando YouTube rifiuta l’altra app (il controllo “conferma di non essere un bot”) o il video non è disponibile per lei, la pagina tiene i flussi di YouTube; dopo un rifiuto MetaGroove aspetta 10 minuti prima di chiedere di nuovo."
+  },
+  "optSpoofNoteBadge": {
+    "message": "In una pagina video, il pannello dell’indicatore dice quali flussi sono in riproduzione."
+  },
+  "optSpoofNoteUnofficial": {
+    "message": "Non è una funzione di YouTube: può smettere di funzionare ogni volta che YouTube cambia."
+  },
+  "optPresetsIntro": {
+    "message": "Insiemi di filtri con un nome. Passare a uno cambia subito i filtri comuni, con Annulla."
+  },
+  "optPresetsEmptyTitle": {
+    "message": "Ancora nessun preset"
+  },
+  "optPresetsEmptyText": {
+    "message": "Salva i filtri che usi spesso e passa dall’uno all’altro dal popup."
+  },
+  "optPresetFromShared": {
+    "message": "Salva i filtri comuni come preset"
+  },
+  "optPresetImport": {
+    "message": "Importa un preset…"
+  },
+  "optPresetImportFailed": {
+    "message": "Scegli un file esportato dai preset di MetaGroove."
+  },
+  "optPresetNewName": {
+    "message": "Nuovo preset"
+  },
+  "optPresetCopyName": {
+    "message": "$1 (copia)"
+  },
+  "optPresetUpdatedOn": {
+    "message": "modificato il $1"
+  },
+  "optPresetRefresh": {
+    "message": "Aggiorna"
+  },
+  "optPresetApplyAria": {
+    "message": "Applica $1"
+  },
+  "optPresetRefreshAria": {
+    "message": "Sostituisci $1 con i filtri comuni"
+  },
+  "optPresetRenameAria": {
+    "message": "Rinomina $1"
+  },
+  "optPresetDuplicateAria": {
+    "message": "Duplica $1"
+  },
+  "optPresetExportAria": {
+    "message": "Esporta $1"
+  },
+  "optPresetDeleteAria": {
+    "message": "Elimina $1"
+  },
+  "optPresetRenamed": {
+    "message": "Rinominato in “$1”"
+  },
+  "optPresetAppliedShared": {
+    "message": "Filtri comuni impostati su “$1”"
+  },
+  "optPresetDeleted": {
+    "message": "Preset “$1” eliminato"
+  },
+  "optDataIntro": {
+    "message": "Tutto ciò che MetaGroove conserva resta in questo browser."
+  },
+  "optGroupCache": {
+    "message": "Date ricordate"
+  },
+  "optCacheTitle": {
+    "message": "Date di pubblicazione esatte"
+  },
+  "optCacheDesc": {
+    "message": "Date già cercate da MetaGroove, così non chiede due volte a YouTube."
+  },
+  "optCacheCount": {
+    "message": "video ricordati"
+  },
+  "optCacheSize": {
+    "message": "spazio occupato"
+  },
+  "optCacheTtl": {
+    "message": "conservate per"
+  },
+  "optCacheDays": {
+    "message": "$1 giorni"
+  },
+  "optCacheUnavailable": {
+    "message": "Impossibile leggere le date ricordate."
+  },
+  "optCacheClear": {
+    "message": "Dimentica le date"
+  },
+  "optCacheConfirm": {
+    "message": "Dimenticare $1 date ricordate? Verranno cercate di nuovo quando servono."
+  },
+  "optCacheCleared": {
+    "message": "Date dimenticate"
+  },
+  "optGroupBackup": {
+    "message": "Backup"
+  },
+  "optBackupExportTitle": {
+    "message": "Esporta impostazioni, filtri e preset"
+  },
+  "optBackupIncludeKey": {
+    "message": "Includi la chiave API di YouTube"
+  },
+  "optBackupKeyWarning": {
+    "message": "Il file conterrà la chiave in chiaro. Non condividerlo."
+  },
+  "optBackupExported": {
+    "message": "Backup salvato nei download"
+  },
+  "optBackupImportTitle": {
+    "message": "Importa da un file"
+  },
+  "optBackupImportDesc": {
+    "message": "Vedrai cosa contiene il file prima che venga sostituito qualcosa."
+  },
+  "optBackupChoose": {
+    "message": "Scegli un file…"
+  },
+  "optBackupFormat": {
+    "message": "backup di MetaGroove"
+  },
+  "optBackupOldFormat": {
+    "message": "backup di MetaGroove 2"
+  },
+  "optBackupNotValid": {
+    "message": "“$1” non è un backup di MetaGroove."
+  },
+  "optBackupPreviewFilters": {
+    "message": "Filtri comuni: $1"
+  },
+  "optBackupPreviewPresets": {
+    "message": "$1 preset, al posto dei tuoi $2 attuali"
+  },
+  "optBackupPreviewKey": {
+    "message": "Contiene una chiave API di YouTube"
+  },
+  "optBackupPreviewNoKey": {
+    "message": "Nessuna chiave API nel file: resta quella attuale"
+  },
+  "optBackupPreviewWarn": {
+    "message": "L’importazione sostituisce tutte le impostazioni, i filtri e i preset attuali."
+  },
+  "optBackupImportConfirm": {
+    "message": "Importa e sostituisci"
+  },
+  "optBackupImported": {
+    "message": "Backup importato"
+  },
+  "optGroupReset": {
+    "message": "Ricomincia da capo"
+  },
+  "optResetTitle": {
+    "message": "Cancella tutto ciò che MetaGroove conserva"
+  },
+  "optResetDesc": {
+    "message": "Le pagine aperte tornano alle impostazioni iniziali."
+  },
+  "optResetButton": {
+    "message": "Cancella tutto…"
+  },
+  "optResetConfirmTitle": {
+    "message": "Questo cancella, senza possibilità di annullare:"
+  },
+  "optResetItemFilters": {
+    "message": "i tuoi filtri, comuni e per scheda"
+  },
+  "optResetItemPresets": {
+    "message": "tutti i preset"
+  },
+  "optResetItemPrefs": {
+    "message": "tutte le preferenze, tema e siti compresi"
+  },
+  "optResetItemKey": {
+    "message": "la chiave API di YouTube"
+  },
+  "optResetItemCache": {
+    "message": "le date ricordate e i risultati dei canali"
+  },
+  "optResetConfirm": {
+    "message": "Cancella tutto"
+  },
+  "optResetDone": {
+    "message": "Tutto cancellato. MetaGroove è tornato alle impostazioni iniziali."
+  },
+  "optAdvancedIntro": {
+    "message": "Per date più affidabili o quando segnali un problema."
+  },
+  "optKeyTitle": {
+    "message": "Chiave YouTube Data API"
+  },
+  "optKeyDesc": {
+    "message": "Per trovare la data esatta di un video, MetaGroove chiede prima a YouTube, poi alla pagina del video e solo alla fine usa questa chiave. Facoltativa, gratuita fino a 10.000 richieste al giorno."
+  },
+  "optKeyPlaceholder": {
+    "message": "Incolla la tua chiave"
+  },
+  "optKeyVerify": {
+    "message": "Verifica chiave"
+  },
+  "optKeyRemove": {
+    "message": "Rimuovi chiave"
+  },
+  "optKeyRemoved": {
+    "message": "Chiave rimossa"
+  },
+  "optKeyChecking": {
+    "message": "Chiedo a YouTube…"
+  },
+  "optKeyValid": {
+    "message": "La chiave funziona: YouTube ha risposto."
+  },
+  "optKeyEmpty": {
+    "message": "Prima incolla una chiave."
+  },
+  "optKeyInvalid": {
+    "message": "YouTube ha rifiutato la chiave: $1"
+  },
+  "optKeyHowTo": {
+    "message": "Non hai una chiave? Creala nella console di Google Cloud."
+  },
+  "optKeyHowToLink": {
+    "message": "Apri la console"
+  },
+  "optGroupDiagnostics": {
+    "message": "Diagnostica"
+  },
+  "optDebugLogs": {
+    "message": "Messaggi di debug nella console del browser"
+  },
+  "optDebugLogsDesc": {
+    "message": "Utili quando segnali un problema. Rallentano un po’ le pagine molto grandi."
+  },
+  "onbTitle": {
+    "message": "Benvenuto in MetaGroove"
+  },
+  "onbStepOf": {
+    "message": "$1 di $2"
+  },
+  "onbSkip": {
+    "message": "Salta"
+  },
+  "onbBack": {
+    "message": "Indietro"
+  },
+  "onbNext": {
+    "message": "Avanti"
+  },
+  "onbDone": {
+    "message": "Fine"
+  },
+  "onbYearsTitle": {
+    "message": "Scegli gli anni che cerchi"
+  },
+  "onbYearsText": {
+    "message": "MetaGroove nasconde video e brani caricati fuori da questi anni, su YouTube (dal 2005) e SoundCloud (dal 2008). L’elenco qui accanto mostra come funziona."
+  },
+  "onbYearsUse": {
+    "message": "Usa $1"
+  },
+  "onbYearsOn": {
+    "message": "Filtro anno attivo"
+  },
+  "onbYearsLater": {
+    "message": "Nessun filtro anno"
+  },
+  "onbYearsApplied": {
+    "message": "Filtro anno attivo: $1"
+  },
+  "onbWhereTitle": {
+    "message": "Scegli i siti"
+  },
+  "onbWhereText": {
+    "message": "Puoi cambiarlo quando vuoi nelle Opzioni."
+  },
+  "onbSeeTitle": {
+    "message": "Dove lo vedrai"
+  },
+  "onbSeeText": {
+    "message": "MetaGroove resta piccolo. Questi sono i quattro posti dove si fa vedere."
+  },
+  "onbSeeIcon": {
+    "message": "Icona nella barra"
+  },
+  "onbSeeIconText": {
+    "message": "Il numero conta quanto è nascosto in questa scheda. Cliccala per il popup e i tuoi filtri."
+  },
+  "onbSeeBadge": {
+    "message": "Indicatore nella pagina"
+  },
+  "onbSeeBadgeText": {
+    "message": "Una piccola striscia in un angolo di YouTube e SoundCloud con il conteggio e i tuoi anni. Cliccala per i dettagli e per fermare una ricerca."
+  },
+  "onbSeeReveal": {
+    "message": "Mostra i nascosti"
+  },
+  "onbSeeRevealText": {
+    "message": "Riporta in vista gli elementi nascosti, sbiaditi, ognuno con un’etichetta rossa che dice perché."
+  },
+  "onbSeeShortcut": {
+    "message": "Scorciatoia pausa"
+  },
+  "onbSeeShortcutText": {
+    "message": "Premi $1 per mettere in pausa o riattivare la scheda attiva."
+  },
+  "onbSeeShortcutNone": {
+    "message": "Imposta un tasto nelle scorciatoie delle estensioni del browser per la pausa."
+  },
+  "onbReadyTitle": {
+    "message": "Tutto pronto"
+  },
+  "onbReadyText": {
+    "message": "Apri un canale su YouTube o un profilo su SoundCloud, poi clicca l’icona di MetaGroove per vedere cosa ha fatto."
+  },
+  "onbOpenYouTube": {
+    "message": "Apri YouTube"
+  },
+  "onbOpenSoundCloud": {
+    "message": "Apri SoundCloud"
+  },
+  "onbDemoLabel": {
+    "message": "Esempio: l’elenco di un canale filtrato dai tuoi anni"
+  },
+  "onbDemoTitle": {
+    "message": "Canale d’esempio"
+  },
+  "onbDemoSub": {
+    "message": "Titoli inventati, filtrati con gli anni che scegli"
+  },
+  "onbDemoReason": {
+    "message": "Fuori dai tuoi anni"
+  },
+  "onbDemoFoot": {
+    "message": "I nascosti restano a un clic"
+  },
+  "pgBadgePaused": {
+    "message": "In pausa"
+  },
+  "pgBadgePausedLong": {
+    "message": "In pausa qui: niente è nascosto."
+  },
+  "pgBadgeChecking": {
+    "message": "Controllo · $1"
+  },
+  "pgBadgeHidden": {
+    "message": "$1 nascosti"
+  },
+  "pgBadgeHiddenOne": {
+    "message": "1 nascosto"
+  },
+  "pgBadgePartial": {
+    "message": "$1 nascosti · incompleto"
+  },
+  "pgBadgePartialOne": {
+    "message": "1 nascosto · incompleto"
+  },
+  "pgBadgeStale": {
+    "message": "$1 nascosti · da aggiornare"
+  },
+  "pgBadgeStaleOne": {
+    "message": "1 nascosto · da aggiornare"
+  },
+  "pgBadgeRevealed": {
+    "message": "$1 nascosti, in vista"
+  },
+  "pgBadgeRevealedOne": {
+    "message": "1 nascosto, in vista"
+  },
+  "pgBadgeOn": {
+    "message": "Attivo"
+  },
+  "pgScanRunning": {
+    "message": "in corso…"
+  },
+  "pgScanDone": {
+    "message": "finita"
+  },
+  "pgScanLive": {
+    "message": "mentre scorri"
+  },
+  "pgScanStopped": {
+    "message": "fermata presto"
+  },
+  "pgScanStale": {
+    "message": "filtri cambiati dopo"
+  },
+  "pgPanelChecked": {
+    "message": "Controllati"
+  },
+  "pgPanelHidden": {
+    "message": "Nascosti"
+  },
+  "pgPanelPruned": {
+    "message": "Tolti per risparmiare memoria"
+  },
+  "pgPanelSearch": {
+    "message": "Ricerca"
+  },
+  "pgPanelShowHidden": {
+    "message": "Mostra i nascosti"
+  },
+  "pgPanelHideAgain": {
+    "message": "Nascondi di nuovo"
+  },
+  "pgPanelOpen": {
+    "message": "Apri i filtri"
+  },
+  "pgPanelPartial": {
+    "message": "La ricerca si è fermata presto: più in basso potrebbero esserci altri risultati. Il popup può leggere l’elenco completo."
+  },
+  "pgPanelStreams": {
+    "message": "Flussi"
+  },
+  "pgStreamsSpoofed": {
+    "message": "Da $1"
+  },
+  "pgStreamsBlocked": {
+    "message": "Quelli di YouTube (controllo anti-bot, nuovo tentativo tra 10 min)"
+  },
+  "pgStreamsUnavailable": {
+    "message": "Quelli di YouTube ($1 non può riprodurre questo video)"
+  },
+  "pgStreamsCodecs": {
+    "message": "Quelli di YouTube ($1 non offre formati accettati dal browser)"
+  },
+  "pgStreamsLive": {
+    "message": "Quelli di YouTube (diretta o prima visione)"
+  },
+  "pgStreamsWeb": {
+    "message": "Quelli di YouTube"
+  },
+  "pgStreamsReload": {
+    "message": "Ricarica la pagina per attivarli"
+  },
+  "mgYearExactTitle": {
+    "message": "Anno esatto, trovato da MetaGroove"
+  },
+  "mgExplorationSearching": {
+    "message": "Cerco…"
+  },
+  "mgExplorationSearchFailed": {
+    "message": "La ricerca di YouTube non ha risposto: per ora niente suggerimenti."
+  },
+  "mgExplorationNoMatch": {
+    "message": "Niente di quello che ho trovato passa i tuoi filtri. Allarga gli anni o spegni un filtro."
+  },
+  "mgExplorationIdle": {
+    "message": "Chiuso: non si cerca niente finché non lo apri"
+  },
+  "mgExplorationIdleEra": {
+    "message": "Chiuso · $1"
+  },
+  "mgExplorationCount": {
+    "message": "$1 video"
+  },
+  "mgExplorationSession": {
+    "message": "Cercati con la tua sessione YouTube."
+  },
+  "mgReasonSameEra": {
+    "message": "stessi anni"
+  },
+  "mgReasonSameChannel": {
+    "message": "stesso canale"
+  },
+  "mgReasonSameArtist": {
+    "message": "stesso artista"
+  },
+  "mgReasonSharedWords": {
+    "message": "$COUNT$ parole in comune",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mgReasonSharedCollaborator": {
+    "message": "collaboratore in comune"
+  },
+  "mgReasonRelated": {
+    "message": "correlato"
+  },
+  "mgIndexTitle": {
+    "message": "$1 video che corrispondono"
+  },
+  "mgIndexTitleEra": {
+    "message": "$1 video del $2"
+  },
+  "mgIndexReadingPanel": {
+    "message": "Leggo il canale…"
+  },
+  "mgIndexReadingPages": {
+    "message": "Leggo l’elenco del canale: $1 video in $2 pagine finora"
+  },
+  "mgIndexDone": {
+    "message": "$1 video letti"
+  },
+  "mgIndexDoneResolved": {
+    "message": "$1 video letti · anni esatti verificati"
+  },
+  "mgIndexNoMatches": {
+    "message": "Niente su questo canale passa i tuoi filtri."
+  },
+  "mgIndexNoFilterMatch": {
+    "message": "Nessun titolo lo contiene."
+  },
+  "mgIndexFilterPlaceholder": {
+    "message": "Filtra i titoli"
+  },
+  "mgIndexSortLabel": {
+    "message": "Ordine"
+  },
+  "mgIndexSortRead": {
+    "message": "Come letti"
+  },
+  "mgIndexSortOldest": {
+    "message": "Dal più vecchio"
+  },
+  "mgIndexSortNewest": {
+    "message": "Dal più recente"
+  },
+  "mgIndexSortTitle": {
+    "message": "Titolo A–Z"
+  },
+  "mgIndexShowMore": {
+    "message": "Mostra altri $1 (ne restano $2)"
+  },
+  "mgScanEndOfChannel": {
+    "message": "fine del canale"
+  },
+  "mgScanPastWantedYears": {
+    "message": "oltre i tuoi anni"
+  },
+  "mgScanCancelled": {
+    "message": "l’hai fermata tu"
+  },
+  "mgScanPageLimit": {
+    "message": "limite di pagine raggiunto"
+  },
+  "mgScanEndOfFeed": {
+    "message": "fine dell’elenco"
+  },
+  "mgScanEarlyStop": {
+    "message": "nessun altro video dei tuoi anni"
+  },
+  "mgScanMemoryGuard": {
+    "message": "la scheda stava finendo la memoria"
+  },
+  "mgScanStale": {
+    "message": "filtri cambiati nel frattempo"
+  },
+  "mgScanError": {
+    "message": "errore: $1"
+  },
+  "mgScanNoPageData": {
+    "message": "non riesco a leggere l’elenco del canale dalla pagina: ricaricala e riprova"
+  },
+  "mgAutoLoadPaused": {
+    "message": "YouTube continuava a caricare da solo: in pausa dopo $1 video. Scorri per caricarne altri."
+  },
+  "guideTitle": {
+    "message": "Guida di MetaGroove"
+  },
+  "guideTagline": {
+    "message": "Ricette per le cose che si fanno più spesso e risposte chiare alle domande di sempre."
+  },
+  "guideTocLabel": {
+    "message": "Indice della guida"
+  },
+  "guideRecipesTitle": {
+    "message": "Ricette"
+  },
+  "guideFaqTitle": {
+    "message": "Domande"
+  },
+  "guideAboutTitle": {
+    "message": "Licenza e crediti"
+  },
+  "guideEraTitle": {
+    "message": "Un canale, solo gli anni che vuoi"
+  },
+  "guideEraStep1": {
+    "message": "Apri la scheda Video del canale su YouTube."
+  },
+  "guideEraStep2": {
+    "message": "Nel popup apri Anno e scrivi i tuoi anni, o scegli un periodo."
+  },
+  "guideEraStep3": {
+    "message": "In “Cerca in tutto il canale” scegli “Scorri tutto il canale” (o “Leggi l’elenco completo” per i canali con migliaia di video) e premi “Avvia la ricerca”."
+  },
+  "guideEraStep4": {
+    "message": "Tieni d’occhio l’indicatore nell’angolo. Se la ricerca si ferma presto, il popup te lo dice e propone l’elenco completo."
+  },
+  "guideShortsTitle": {
+    "message": "Solo brani singoli"
+  },
+  "guideShortsStep1": {
+    "message": "Nel popup apri Durata e scegli “Niente Shorts”."
+  },
+  "guideShortsStep2": {
+    "message": "Oppure trascina le due maniglie: da 3 a 10 minuti tiene i singoli brani."
+  },
+  "guideShortsStep3": {
+    "message": "Per togliere gli Shorts ovunque, ripiani e menu compresi: Opzioni → Comportamento → Nascondi gli Shorts di YouTube."
+  },
+  "guideExcludeTitle": {
+    "message": "Nascondi reaction, versioni live e cover"
+  },
+  "guideExcludeStep1": {
+    "message": "Apri “Nascondi se contiene”, scrivi una parola e premi Invio."
+  },
+  "guideExcludeStep2": {
+    "message": "Incolla un elenco separato da virgole per aggiungerne tante insieme."
+  },
+  "guideExcludeStep3": {
+    "message": "Sparisce tutto ciò che ha una di quelle parole nel titolo o nel nome del canale."
+  },
+  "guideAlwaysTitle": {
+    "message": "Non perdere mai un canale preferito"
+  },
+  "guideAlwaysStep1": {
+    "message": "In una pagina di canale o di video apri “Mostra sempre questi canali” e premi “Aggiungi” con il nome del canale."
+  },
+  "guideAlwaysStep2": {
+    "message": "Quel canale resta visibile anche quando l’anno o un altro filtro lo nasconderebbe."
+  },
+  "guideSuggestTitle": {
+    "message": "Altro degli stessi anni mentre ascolti"
+  },
+  "guideSuggestStep1": {
+    "message": "Apri un video su YouTube."
+  },
+  "guideSuggestStep2": {
+    "message": "Nel popup premi “Mostra il pannello nella pagina”: sopra i video consigliati compare un pannello di MetaGroove."
+  },
+  "guideSuggestStep3": {
+    "message": "Ogni suggerimento dice perché è lì: stesso canale, stessi anni, un collaboratore in comune."
+  },
+  "guidePresetsTitle": {
+    "message": "Passa da un gusto all’altro"
+  },
+  "guidePresetsStep1": {
+    "message": "Imposta i filtri, premi “Salva come…” in fondo al popup e dagli un nome."
+  },
+  "guidePresetsStep2": {
+    "message": "Cambia con il pulsante Preset. Hai scelto quello sbagliato? Premi Annulla."
+  },
+  "guideTabsTitle": {
+    "message": "Due epoche in due schede"
+  },
+  "guideTabsStep1": {
+    "message": "Imposta “Vale per” su “Questa scheda”: la scheda tiene filtri suoi."
+  },
+  "guideTabsStep2": {
+    "message": "I link aperti da quella scheda si portano dietro gli stessi filtri. “Usa i filtri comuni” la riporta come prima."
+  },
+  "guidePauseTitle": {
+    "message": "Vedi la pagina come la mostra YouTube"
+  },
+  "guidePauseStep1": {
+    "message": "Usa la scorciatoia di pausa (Alt+Shift+M se non l’hai cambiata) o l’interruttore in cima al popup."
+  },
+  "guidePauseStep2": {
+    "message": "Oppure attiva “Mostra i nascosti”: tornano sbiaditi, ognuno con il suo motivo, senza spegnere niente."
+  },
+  "guideSoundCloudTitle": {
+    "message": "Solo certi hashtag su SoundCloud"
+  },
+  "guideSoundCloudStep1": {
+    "message": "Su SoundCloud il popup aggiunge il filtro Hashtag: tieni solo i brani con, per esempio, dubstep."
+  },
+  "guideSoundCloudStep2": {
+    "message": "Con più tag scegli se ai brani ne basta uno o servono tutti."
+  },
+  "guideRepostsTitle": {
+    "message": "Solo i caricamenti dell’artista su SoundCloud"
+  },
+  "guideRepostsStep1": {
+    "message": "Opzioni → Comportamento → Nascondi i repost di SoundCloud: profili e stream tengono solo ciò che l’artista ha caricato."
+  },
+  "guideRepostsStep2": {
+    "message": "Mettere in pausa MetaGroove riporta subito i repost."
+  },
+  "guideFaqPartialQ": {
+    "message": "Perché la ricerca nel canale si è fermata prima della fine?"
+  },
+  "guideFaqPartialA": {
+    "message": "Scorrere un canale costringe YouTube a tenere in memoria ogni video. Per non far crollare la scheda, MetaGroove si ferma a circa 3.500 video o quando la memoria sale troppo, e te lo dice. Per i canali più grandi usa “Leggi l’elenco completo”: legge l’elenco senza disegnarlo, fino a circa 12.000 video."
+  },
+  "guideFaqHiddenQ": {
+    "message": "Perché un video è nascosto, o no?"
+  },
+  "guideFaqHiddenA": {
+    "message": "Attiva “Mostra i nascosti”: gli elementi nascosti tornano sbiaditi, ognuno con un’etichetta rossa che dice il motivo. Un filtro anno nasconde i video senza una data leggibile, a meno che tu non spunti “Tieni i video senza data”. I canali in “Mostra sempre questi canali” saltano tutti gli altri filtri."
+  },
+  "guideFaqYearsQ": {
+    "message": "Perché “13 anni fa” non basta per sapere l’anno?"
+  },
+  "guideFaqYearsA": {
+    "message": "YouTube arrotonda per difetto, quindi “13 anni fa” può voler dire due anni diversi. Quando conta per il tuo filtro, MetaGroove chiede a YouTube la data esatta (una piccola richiesta, ricordata per 180 giorni) e mostra l’anno accanto alla data."
+  },
+  "guideFaqUploadQ": {
+    "message": "Perché non posso scegliere gli anni ’90?"
+  },
+  "guideFaqUploadA": {
+    "message": "MetaGroove legge la data in cui un video o un brano è stato caricato, e i caricamenti partono dal 2005 su YouTube e dal 2008 su SoundCloud. Una canzone del 1994 caricata nel 2012 conta come 2012. Per trovare musica più vecchia, aggiungi l’anno in “Deve contenere”: molti caricamenti lo mettono nel titolo."
+  },
+  "guideFaqReloadQ": {
+    "message": "Ho cambiato qualcosa e una pagina aperta non ha reagito."
+  },
+  "guideFaqReloadA": {
+    "message": "I filtri valgono subito sulle pagine aperte. Accendere o spegnere un intero sito vale solo per le pagine aperte o ricaricate dopo; il popup propone di ricaricare."
+  },
+  "guideFaqPlaybackQ": {
+    "message": "Un video di YouTube si blocca, carica all’infinito o non parte."
+  },
+  "guideFaqPlaybackA": {
+    "message": "Prova Opzioni → Riproduzione → Falsifica i flussi video, poi ricarica la scheda: MetaGroove chiede il video come farebbe l’app Android VR o visionOS. Il pannello dell’indicatore nella pagina del video dice quali flussi sono in riproduzione; se YouTube rifiuta, la pagina tiene i suoi."
+  },
+  "guideFaqPrivacyQ": {
+    "message": "Cosa invia MetaGroove, e a chi?"
+  },
+  "guideFaqPrivacyA": {
+    "message": "Le tue impostazioni restano nel browser. MetaGroove parla solo con YouTube e SoundCloud (e con Google, se aggiungi una chiave API), per chiedere cose come la data di un video o l’elenco di un canale. I suggerimenti vengono cercati con la tua sessione YouTube, quindi YouTube può contarli come tue ricerche. Niente statistiche, niente tracciamento."
+  },
+  "guideFaqMusicQ": {
+    "message": "Funziona su YouTube Music?"
+  },
+  "guideFaqMusicA": {
+    "message": "In parte. È spento di default e poco collaudato: nasconde i brani per anno, durata e parole negli elenchi e nelle playlist, ma qualche layout sfugge. Attivalo in Opzioni → Generali."
+  },
+  "guideAboutLicense": {
+    "message": "MetaGroove è software libero con licenza MIT, fatto da TX-Breaker."
+  },
+  "guideAboutDisclaimer": {
+    "message": "Non è affiliato a YouTube, Google o SoundCloud. Cambia solo ciò che mostra il tuo browser: usalo nel rispetto delle condizioni di quei siti."
+  },
+  "guideAboutSource": {
+    "message": "Codice sorgente su GitHub"
+  },
+  "guideAboutIssues": {
+    "message": "Segnala un problema"
+  },
+  "stripLabel": {
+    "message": "Video in questa pagina per anno"
+  },
+  "stripNoDate": {
+    "message": "Senza data"
+  },
+  "stripApprox": {
+    "message": "$1 ≈ anno approssimato"
+  },
+  "stripBar": {
+    "message": "$1 · visibili $2, nascosti $3"
+  },
+  "whyTitle": {
+    "message": "Perché nascosti"
+  },
+  "whyYear": {
+    "message": "Anni fuori da $1"
+  },
+  "whyYearUnknown": {
+    "message": "Senza data"
+  },
+  "whyDuration": {
+    "message": "Durata"
+  },
+  "whyInclude": {
+    "message": "Senza le tue parole"
+  },
+  "whyExclude": {
+    "message": "Contengono parole escluse"
+  },
+  "whyHashtags": {
+    "message": "Hashtag"
+  },
+  "whyNone": {
+    "message": "Tutti i $1 $2 sono dentro $3"
+  },
+  "rangeAny": {
+    "message": "Qualsiasi anno"
+  },
+  "rangeEdit": {
+    "message": "Cambia gli anni"
+  },
+  "rangeFilterOn": {
+    "message": "Filtra per anno"
+  },
+  "metaShown": {
+    "message": "$1 visibili"
+  },
+  "metaShownOne": {
+    "message": "1 visibile"
+  },
+  "channelShowsOf": {
+    "message": "Questa pagina mostra $1 di circa $2 $3."
+  },
+  "channelLoadedOnly": {
+    "message": "Sono controllati solo i $1 $2 caricati finora."
+  },
+  "channelMethod": {
+    "message": "Metodo"
+  },
+  "previewBadgeCorner": {
+    "message": "Dove sta il badge nella pagina"
+  },
+  "previewYearBadge": {
+    "message": "13 anni fa"
+  },
+  "guideReadTitle": {
+    "message": "Come leggere il popup"
+  },
+  "guideReadStrip": {
+    "message": "La striscia impila ogni video o brano della pagina per anno di caricamento: in blu quelli visibili, in rosso quelli che MetaGroove ha nascosto. Dietro, illuminati, gli anni che hai scelto; una cima a righe segna un anno approssimato."
+  },
+  "guideReadWhy": {
+    "message": "Perché nascosti conta ogni motivo. Cambia un filtro e il numero accanto si muove: vedi cosa fa quel filtro in questa pagina."
+  },
+  "noticeDatesUnread": {
+    "message": "In questa pagina non riesco a leggere le date di YouTube: i video senza data restano visibili."
+  },
+  "mgReasonSharedWord": {
+    "message": "1 parola in comune"
+  }
 }

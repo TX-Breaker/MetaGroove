@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MetaGroove store panel</title>
+<!-- Store artwork: one page per image, chosen with ?n=1..5&lang=en|it or
+     ?promo=small|marquee. Rendered by test/manual/shoot.mjs at its exact
+     size; screenshots come from store/src/raw (real extension pages). -->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: #f3eee6; color: #231e19;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 28px; line-height: 1; letter-spacing: -0.01em; }
+  .brand img { width: 44px; height: 44px; border-radius: 10px; }
+  h1 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.04; }
+  .sub { font-weight: 600; color: #6e655c; line-height: 1.3; }
+  .sub b { color: #1d3aa6; font-weight: 650; }
+  .sub em { color: #ad2d15; font-style: normal; font-weight: 650; }
+  .shot { border-radius: 18px; box-shadow: 0 30px 70px -20px rgba(30, 24, 18, 0.35), 0 4px 14px rgba(30, 24, 18, 0.1); display: block; }
+
+  /* Tall: text left, the popup right. */
+  .tall .text { position: absolute; left: 90px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+  .tall h1 { font-size: 78px; }
+  .tall .sub { font-size: 32px; }
+  .tall .shot { position: absolute; right: 110px; top: 40px; height: 720px; }
+
+  /* Wide: text on top, the page below. */
+  .wide .head { position: absolute; left: 90px; right: 90px; top: 44px; display: flex; flex-direction: column; gap: 12px; }
+  .wide .head .brand { margin-bottom: 8px; }
+  .wide h1 { font-size: 56px; }
+  .wide .sub { font-size: 28px; }
+  .wide .shot { position: absolute; left: 140px; bottom: -40px; width: 1000px; border-radius: 18px 18px 0 0; }
+
+  /* Promo tiles */
+  .strip { display: flex; align-items: flex-end; gap: 6px; position: relative; }
+  .strip i { display: block; flex: 1; border-radius: 4px; }
+  .strip .k { background: #2141b5; }
+  .strip .h { background: #c8361b; }
+  .small #app { height: 100%; padding: 30px 34px; display: grid; gap: 16px; align-content: center; }
+  .small .brand { font-size: 34px; gap: 14px; }
+  .small .brand img { width: 58px; height: 58px; border-radius: 14px; }
+  .small .sub { font-size: 21px; color: #231e19; }
+  .small .strip { height: 70px; }
+  .marquee .text { position: absolute; left: 90px; top: 0; bottom: 0; width: 620px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .marquee .brand { font-size: 64px; gap: 20px; }
+  .marquee .brand img { width: 96px; height: 96px; border-radius: 22px; }
+  .marquee .sub { font-size: 32px; }
+  .marquee .strip { position: absolute; right: 110px; top: 110px; width: 520px; height: 300px; gap: 10px; }
+  .marquee .band { position: absolute; top: -14px; bottom: 0; border-radius: 14px; background: #e6e9f5; flex: none; }
+  .strip i { flex: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const lang = q.get('lang') === 'it' ? 'it' : 'en';
+  const LOGO = '/src/assets/icons/icon-128.png';
+  const RAW = (name) => `/store/src/raw/${name}-${lang}.png`;
+  const T = {
+    1: { kind: 'tall', img: 'popup',
+      en: ['Pick the years.', 'See the page <b>year by year</b>, and <em>what MetaGroove hid</em>, and why.'],
+      it: ['Scegli gli anni.', 'Vedi la pagina <b>anno per anno</b>, e <em>cosa MetaGroove ha nascosto</em>, e perché.'] },
+    2: { kind: 'tall', img: 'change',
+      en: ['Every change answers.', 'The count rolls and <em>+31</em> appears right where you clicked.'],
+      it: ['Ogni modifica risponde.', 'Il conteggio scorre e <em>+31</em> compare proprio dove hai cliccato.'] },
+    3: { kind: 'wide', img: 'inpage',
+      en: ['Nothing hidden silently.', 'Show hidden items: <em>every card says why</em>, and the badge keeps count.'],
+      it: ['Niente nascosto in silenzio.', 'Mostra i nascosti: <em>ogni scheda dice perché</em>, e il badge tiene il conto.'] },
+    4: { kind: 'wide', img: 'welcome',
+      en: ['Set up in one screen.', 'Pick your years and watch an <b>example channel</b> react.'],
+      it: ['Pronto in una schermata.', 'Scegli gli anni e guarda un <b>canale d’esempio</b> reagire.'] },
+    5: { kind: 'wide', img: 'options',
+      en: ['Light or dark, your way.', 'Badge corner, exact years, sites: <b>all in the options</b>, in English and Italian.'],
+      it: ['Chiaro o scuro, come vuoi.', 'Angolo del badge, anni esatti, siti: <b>tutto nelle opzioni</b>, in italiano e inglese.'] }
+  };
+  const STRIP = [[0, 3], [0, 2], [4, 1], [8, 0], [9, 1], [6, 0], [0, 4], [0, 3], [0, 5], [0, 2], [0, 4], [0, 6], [0, 3], [0, 5], [0, 7], [0, 4]];
+  const strip = (cls) => `<div class="strip ${cls || ''}">${STRIP.map(([k, h]) => `<span style="flex:1;display:flex;flex-direction:column-reverse;height:100%"><i class="k" style="height:${k / 9 * 100}%;border-radius:0 0 4px 4px"></i><i class="h" style="height:${h / 9 * 100}%;border-radius:4px 4px 0 0"></i></span>`).join('')}</div>`;
+  const brand = `<div class="brand"><img src="${LOGO}" alt="">MetaGroove</div>`;
+  const app = document.getElementById('app');
+  const promo = q.get('promo');
+  if (promo === 'small') {
+    document.body.className = 'small';
+    app.innerHTML = `${brand}<p class="sub">${lang === 'it' ? 'I tuoi anni, su YouTube e SoundCloud.' : 'Your years, on YouTube and SoundCloud.'}</p>${strip()}`;
+  } else if (promo === 'marquee') {
+    document.body.className = 'marquee';
+    app.innerHTML = `<div class="text">${brand}<p class="sub">${lang === 'it'
+      ? 'Scegli gli anni: YouTube e SoundCloud ti mostrano quegli anni, e ti dicono cosa hanno nascosto.'
+      : 'Pick the years: YouTube and SoundCloud show you those years, and tell you what was hidden.'}</p></div>
+      <div class="strip"><i class="band" style="left:calc(2 * (100% + 10px) / 16 - 5px);width:calc(4 * (100% + 10px) / 16)"></i>${STRIP.map(([k, h]) => `<span style="flex:1;display:flex;flex-direction:column-reverse;height:100%;position:relative"><i class="k" style="height:${k / 9 * 100}%;border-radius:0 0 6px 6px"></i><i class="h" style="height:${h / 9 * 100}%;border-radius:6px 6px 0 0"></i></span>`).join('')}</div>`;
+  } else {
+    const t = T[q.get('n') || '1'];
+    const [h, s] = t[lang];
+    document.body.className = t.kind;
+    app.innerHTML = t.kind === 'tall'
+      ? `<div class="text">${brand}<h1>${h}</h1><p class="sub">${s}</p></div><img class="shot" src="${RAW(t.img)}" alt="">`
+      : `<div class="head">${brand}<h1>${h}</h1><p class="sub">${s}</p></div><img class="shot" src="${RAW(t.img)}" alt="">`;
+  }
+</script>
+</body>
+</html>

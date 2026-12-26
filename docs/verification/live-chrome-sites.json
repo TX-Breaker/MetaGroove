@@ -1,0 +1,47 @@
+{
+  "browser": "Chrome/159.0.8154.34",
+  "youtube": {
+    "url": "https://www.youtube.com/@VirtualRiot/videos",
+    "hidden": 0,
+    "reasons": [],
+    "yearsSeen": [
+      "2011",
+      "2012",
+      "2013",
+      "2014"
+    ],
+    "badge": "On2010–2014",
+    "consent": "rejected"
+  },
+  "soundcloud": {
+    "url": "https://soundcloud.com/virtual-riot/tracks",
+    "hidden": 140,
+    "reasons": [
+      "2026 · outside your years",
+      "2025 · outside your years",
+      "2024 · outside your years",
+      "2023 · outside your years"
+    ],
+    "yearsSeen": [
+      "2014"
+    ],
+    "badge": "140 hidden2010–2014",
+    "consent": "rejected"
+  },
+  "youtube-music": {
+    "url": "https://music.youtube.com/search?q=virtual+riot",
+    "hidden": 12,
+    "reasons": [
+      "2019 · outside your years",
+      "2026 · outside your years",
+      "2020 · outside your years",
+      "2022 · outside your years"
+    ],
+    "yearsSeen": [
+      "2013"
+    ],
+    "badge": "12 hidden2010–2014",
+    "consent": "none"
+  },
+  "errors": {}
+}

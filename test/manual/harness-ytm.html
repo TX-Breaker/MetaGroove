@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<!-- Playwright harness: the REAL YouTube Music content script against a
+     minimal YTM-like DOM. One track with a DOM year inside the range, one
+     without any year that needs the background resolver (mocked). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MG harness — YouTube Music</title>
+</head>
+<body>
+  <ytmusic-responsive-list-item-renderer id="ytm-old">
+    <a class="yt-simple-endpoint" href="/watch?v=ytmold1"></a>
+    <div class="flex-columns">
+      <yt-formatted-string class="title"><a>In The Mix 1995</a></yt-formatted-string>
+      <a class="yt-simple-endpoint" href="/channel/uc123">Some Artist</a>
+    </div>
+    <div class="fixed-columns"><yt-formatted-string>4:12</yt-formatted-string></div>
+  </ytmusic-responsive-list-item-renderer>
+
+  <ytmusic-responsive-list-item-renderer id="ytm-noyear">
+    <a class="yt-simple-endpoint" href="/watch?v=ytmnoyr"></a>
+    <div class="flex-columns">
+      <yt-formatted-string class="title"><a>Unknown Date Track</a></yt-formatted-string>
+      <a class="yt-simple-endpoint" href="/channel/uc123">Some Artist</a>
+    </div>
+    <div class="fixed-columns"><yt-formatted-string>3:03</yt-formatted-string></div>
+  </ytmusic-responsive-list-item-renderer>
+
+  <script>window.__MG_MOCK = {
+    state: {
+      schema: 3,
+      global: {
+        enabled: true,
+        filters: { year: { enabled: true, min: 1990, max: 2000, includeUnknown: false } }
+      },
+      tabOverrides: {},
+      prefs: {
+        theme: 'auto',
+        platforms: { youtube: true, soundcloud: true, youtubeMusic: true },
+        showYearBadge: true,
+        showStatusBadge: true,
+        filterSidebar: true,
+        exploration: { enabled: false, panelOpen: false, autoSelectRelatedChip: false },
+        channelScan: { defaultMode: 'ask' },
+        autoPickSortOrder: false,
+        debugLogs: false
+      },
+      presets: []
+    },
+    years: { ytmnoyr: 1997 }
+  };</script>
+
+  <script src="mock.js"></script>
+
+  <script src="../../src/shared/platform.js"></script>
+  <script src="../../src/shared/messages.js"></script>
+  <script src="../../src/shared/schema.js"></script>
+  <script src="../../src/shared/i18n.js"></script>
+  <script src="../../src/shared/ui.js"></script>
+  <script src="../../src/shared/insight.js"></script>
+  <script src="../../src/shared/innertube.js"></script>
+  <script src="../../src/shared/core.js"></script>
+  <script src="../../src/shared/page-stats.js"></script>
+  <script src="../../src/content/ui-styles.js"></script>
+  <script src="../../src/content/ui-host.js"></script>
+  <script src="../../src/content/lifecycle.js"></script>
+  <script src="../../src/content/yt/year-resolver.js"></script>
+  <script src="../../src/content/youtube-music.js"></script>
+</body>
+</html>

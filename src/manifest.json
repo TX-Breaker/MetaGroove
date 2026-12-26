@@ -1,0 +1,139 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "version": "3.1.1",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://youtube.com/*"
+      ],
+      "exclude_matches": [
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "shared/platform.js",
+        "shared/messages.js",
+        "shared/schema.js",
+        "shared/i18n.js",
+        "shared/ui.js", "shared/insight.js",
+        "shared/innertube.js",
+        "shared/core.js", "shared/page-stats.js",
+        "content/ui-styles.js",
+        "content/ui-host.js",
+        "content/lifecycle.js",
+        "content/yt/extract.js",
+        "content/yt/dom-budget.js",
+        "content/yt/verdicts.js",
+        "content/yt/chips.js",
+        "content/yt/year-badge.js",
+        "content/yt/year-resolver.js",
+        "content/yt/scan.js",
+        "content/yt/channel-index.js",
+        "content/yt/exploration.js",
+        "content/youtube.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://music.youtube.com/*",
+        "*://*.music.youtube.com/*"
+      ],
+      "js": [
+        "shared/platform.js",
+        "shared/messages.js",
+        "shared/schema.js",
+        "shared/i18n.js",
+        "shared/ui.js", "shared/insight.js",
+        "shared/innertube.js",
+        "shared/core.js", "shared/page-stats.js",
+        "content/ui-styles.js",
+        "content/ui-host.js",
+        "content/lifecycle.js",
+        "content/yt/year-resolver.js",
+        "content/youtube-music.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://*.soundcloud.com/*",
+        "*://soundcloud.com/*"
+      ],
+      "js": [
+        "shared/platform.js",
+        "shared/messages.js",
+        "shared/schema.js",
+        "shared/i18n.js",
+        "shared/ui.js", "shared/insight.js",
+        "shared/innertube.js",
+        "shared/core.js", "shared/page-stats.js",
+        "content/ui-styles.js",
+        "content/ui-host.js",
+        "content/lifecycle.js",
+        "content/soundcloud.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://youtube.com/*"
+      ],
+      "exclude_matches": [
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "content/yt/page-bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "MetaGroove",
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png",
+      "48": "assets/icons/icon-48.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "toggle-filters": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "__MSG_cmdToggleFilters__"
+    }
+  },
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "*://*.youtube.com/*",
+    "*://youtube.com/*",
+    "*://music.youtube.com/*",
+    "*://*.music.youtube.com/*",
+    "*://*.soundcloud.com/*",
+    "*://soundcloud.com/*",
+    "*://www.googleapis.com/*"
+  ]
+}

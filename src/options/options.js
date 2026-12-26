@@ -1,330 +1,677 @@
-// MetaGroove Options Page
+// MetaGroove options: five sections (General, Behaviour, Presets, Data,
+// Advanced; Playback too in the personal build), each preference in exactly one place. Rows save themselves and
+// confirm next to the control. Destructive actions confirm inline and say
+// exactly what goes; imports show what a file contains before anything is
+// replaced.
+//
+// Contract only: state/get, prefs/set, preset/*, filters/set, cache/*,
+// data/*, secrets/*, apikey/verify.
 
-(function() {
+(function () {
   'use strict';
 
-  // i18n Helper
-  const t = (key) => chrome.i18n.getMessage(key) || key;
+  const { h, icon, clear, switchEl, segmented, toast, banner, savedIndicator, format } = MGUI;
+  const t = MG.t;
+  const MSG = MG.MSG;
+  const $ = (id) => document.getElementById(id);
+  const isFirefox = /firefox/i.test(navigator.userAgent);
 
-  // Storage Helper (Cross-browser)
-  const storage = {
-    get: (keys) => new Promise((resolve) => {
-      try {
-        if (chrome.storage.local.get.length === 0) { // MV3 Promise check? No reliable way
-           const p = chrome.storage.local.get(keys);
-           if (p && typeof p.then === 'function') { p.then(resolve); return; }
-        }
-      } catch(e){}
-      chrome.storage.local.get(keys, (r) => resolve(r || {}));
-    }),
-    set: (items) => new Promise((resolve) => {
-      try {
-        const p = chrome.storage.local.set(items);
-        if (p && typeof p.then === 'function') { p.then(() => resolve(true)); return; }
-      } catch(e){}
-      chrome.storage.local.set(items, () => resolve(true));
-    })
-  };
-  
-  // Apply i18n to all elements with data-i18n attributes
-  function applyI18n() {
-    // Text content
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-      el.textContent = t(el.getAttribute('data-i18n'));
+  const S = { prefs: null, presets: [], global: null, shortcut: '' };
+
+  const TABS = [
+    { id: 'general', icon: 'sliders', label: 'optTabGeneral', render: renderGeneral },
+    { id: 'behavior', icon: 'eye', label: 'optTabBehavior', render: renderBehavior },
+    ...(MG.hasPlayback() ? [{ id: 'playback', icon: 'play', label: 'optTabPlayback', render: renderPlayback }] : []),
+    { id: 'presets', icon: 'layers', label: 'optTabPresets', render: renderPresets },
+    { id: 'data', icon: 'database', label: 'optTabData', render: renderData },
+    { id: 'advanced', icon: 'key', label: 'optTabAdvanced', render: renderAdvanced }
+  ];
+
+  // === State ===
+
+  async function load() {
+    const r = await MG.sendMessage({ action: MSG.STATE_GET });
+    if (!r || !r.success) throw new Error('state/get failed');
+    S.prefs = r.prefs;
+    S.presets = r.presets || [];
+    S.global = r.global;
+  }
+
+  async function setPrefs(patch, indicator) {
+    const r = await MG.sendMessage({ action: MSG.PREFS_SET, patch });
+    if (indicator) indicator.flash(!!(r && r.success));
+    await load();
+    return r;
+  }
+
+  // === Building blocks ===
+
+  function panel(titleKey, introKey) {
+    return h('section', { class: 'op-panel' },
+      h('div', { class: 'op-panel__head' },
+        h('h2', { text: t(titleKey) }),
+        introKey ? h('p', { text: t(introKey) }) : null));
+  }
+
+  function group(titleKey, ...rows) {
+    return h('div', { class: 'op-group', role: 'group', aria: { label: t(titleKey) } },
+      h('h3', { text: t(titleKey) }), rows);
+  }
+
+  // A settings row: text on the left, control(s) and a saved indicator on the
+  // right. Rows carry no icons: the title says what the row is.
+  function row({ title, desc, tag, controls = [], indicator }) {
+    return h('div', { class: 'op-row' },
+      h('div', { class: 'op-row__text' },
+        h('p', { class: 'op-row__title' }, title, tag ? h('span', { class: 'mg-tag', text: tag }) : null),
+        desc ? h('p', { class: 'op-row__desc', text: desc }) : null),
+      h('div', { class: 'op-row__controls' }, indicator || null, controls));
+  }
+
+  // A row with a switch bound to a preference path such as 'exploration.panelOpen'.
+  function prefSwitch({ path, title, desc, iconName, tag, extra = [] }) {
+    const indicator = savedIndicator();
+    const value = path.split('.').reduce((o, k) => (o ? o[k] : undefined), S.prefs);
+    const control = switchEl({
+      checked: value !== false, label: title,
+      onChange: (v) => setPrefs(buildPatch(path, v), indicator)
     });
-    
-    // Placeholders
-    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-      el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+    return row({ iconName, title, desc, tag, controls: [...extra, control], indicator });
+  }
+
+  function buildPatch(path, value) {
+    const keys = path.split('.');
+    const patch = {};
+    let node = patch;
+    keys.forEach((k, i) => { node[k] = i === keys.length - 1 ? value : {}; node = node[k]; });
+    return patch;
+  }
+
+  function download(filename, data) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = h('a', { href: url, download: filename });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function today() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  // === General ===
+
+  function renderGeneral() {
+    const p = panel('optTabGeneral', 'optGeneralIntro');
+
+    const themeIndicator = savedIndicator();
+    const theme = segmented({
+      label: t('menuTheme'), value: MGTheme.get(),
+      options: [
+        { value: 'auto', label: t('theme_auto'), icon: 'contrast' },
+        { value: 'light', label: t('theme_light'), icon: 'sun' },
+        { value: 'dark', label: t('theme_dark'), icon: 'moon' }
+      ],
+      onChange: (v) => { MGTheme.set(v); themeIndicator.flash(true); paintSwatches(); }
     });
-    
-    // Titles
-    document.querySelectorAll('[data-i18n-title]').forEach(el => {
-      el.title = t(el.getAttribute('data-i18n-title'));
+    // What each theme looks like: paper, a card, your range and a hidden bar.
+    const swatches = h('div', { class: 'op-swatches', aria: { hidden: true } },
+      ['auto', 'light', 'dark'].map(m => h('span', { class: `op-swatch op-swatch--${m}`, data: { mode: m } },
+        h('i', { class: 'op-swatch__pill' }), h('i', { class: 'op-swatch__bar' }))));
+    const paintSwatches = () => swatches.querySelectorAll('.op-swatch').forEach(sw => sw.classList.toggle('is-on', sw.dataset.mode === MGTheme.get()));
+    paintSwatches();
+
+    const platforms = [
+      { key: 'youtube', iconName: 'youtube', title: t('platformNameYouTube'), desc: t('optPlatformYouTubeDesc') },
+      { key: 'soundcloud', iconName: 'cloud', title: t('platformNameSoundCloud'), desc: t('optPlatformSoundCloudDesc') },
+      { key: 'youtubeMusic', iconName: 'music', title: t('platformNameYouTubeMusic'), desc: t('optPlatformYouTubeMusicDesc'), tag: t('platformExperimental') }
+    ].map(pl => prefSwitch({ path: `platforms.${pl.key}`, title: pl.title, desc: pl.desc, iconName: pl.iconName, tag: pl.tag }));
+
+    const shortcut = S.shortcut ? h('span', { class: 'mg-kbd', text: S.shortcut }) : h('span', { class: 'op-row__desc', text: t('shortcutNone') });
+    const change = isFirefox
+      ? h('p', { class: 'op-row__desc', text: t('optShortcutFirefox') })
+      : h('button', {
+        type: 'button', class: 'mg-btn mg-btn--sm',
+        on: { click: () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }) }
+      }, t('optShortcutChange'));
+
+    p.append(
+      group('optGroupAppearance', row({ iconName: 'contrast', title: t('menuTheme'), desc: t('optThemeDesc'), controls: [swatches, theme], indicator: themeIndicator })),
+      group('optGroupPlatforms', ...platforms, h('p', { class: 'op-note', text: t('optPlatformsReload') })),
+      group('optGroupShortcut', row({ iconName: 'keyboard', title: t('optShortcutTitle'), desc: t('optShortcutDesc'), controls: [shortcut, change] })),
+      group('optGroupHelp',
+        row({
+          iconName: 'spark', title: t('menuWelcome'), desc: t('optWelcomeDesc'),
+          controls: [h('button', { type: 'button', class: 'mg-btn mg-btn--sm', on: { click: () => chrome.tabs.create({ url: chrome.runtime.getURL('onboarding/onboarding.html') }) } }, t('uiOpen'))]
+        }),
+        row({
+          iconName: 'book', title: t('menuGuide'), desc: t('optGuideDesc'),
+          controls: [h('button', { type: 'button', class: 'mg-btn mg-btn--sm', on: { click: () => chrome.tabs.create({ url: chrome.runtime.getURL('guide/guide.html') }) } }, t('uiOpen'))]
+        }))
+    );
+    return p;
+  }
+
+  // === Behaviour ===
+
+  function renderBehavior() {
+    const p = panel('optTabBehavior', 'optBehaviorIntro');
+
+    const cornerIndicator = savedIndicator();
+    const corner = segmented({
+      label: t('optBadgeCorner'), value: S.prefs.statusBadgeCorner || 'br',
+      options: [
+        { value: 'tl', icon: 'cornerTl', ariaLabel: t('optCornerTopLeft'), title: t('optCornerTopLeft') },
+        { value: 'tr', icon: 'cornerTr', ariaLabel: t('optCornerTopRight'), title: t('optCornerTopRight') },
+        { value: 'bl', icon: 'cornerBl', ariaLabel: t('optCornerBottomLeft'), title: t('optCornerBottomLeft') },
+        { value: 'br', icon: 'cornerBr', ariaLabel: t('optCornerBottomRight'), title: t('optCornerBottomRight') }
+      ],
+      onChange: (v) => { setPrefs({ statusBadgeCorner: v }, cornerIndicator); cornerPreview.dataset.corner = v; }
+    });
+    const cornerPreview = h('div', { class: 'op-page-preview', data: { corner: S.prefs.statusBadgeCorner || 'br' }, role: 'img', aria: { label: t('previewBadgeCorner') } },
+      h('i', { class: 'op-page-preview__grid' }), h('i', { class: 'op-page-preview__pill' }));
+
+    const scanIndicator = savedIndicator();
+    const scanSelect = h('select', { class: 'mg-select', id: 'scanMode', aria: { label: t('optScanDefault') } },
+      [['ask', 'optScanAsk'], ['full', 'scanModeFull'], ['index', 'scanModeIndex']].map(([value, key]) => {
+        const current = S.prefs.channelScan.defaultMode === 'progressive' ? 'ask' : S.prefs.channelScan.defaultMode;
+        return h('option', { value, text: t(key), selected: current === value });
+      }));
+    scanSelect.addEventListener('change', () => setPrefs({ channelScan: { defaultMode: scanSelect.value } }, scanIndicator));
+
+    p.append(
+      group('optGroupInPage',
+        prefSwitch({ path: 'showYearBadge', title: t('optYearBadge'), desc: t('optYearBadgeDesc'), iconName: 'calendar',
+          extra: [h('span', { class: 'op-sample', aria: { hidden: true } }, t('previewYearBadge'), h('b', { text: String(new Date().getFullYear() - 13) }))] }),
+        prefSwitch({ path: 'showStatusBadge', title: t('optStatusBadge'), desc: t('optStatusBadgeDesc'), iconName: 'check' }),
+        row({ iconName: 'layers', title: t('optBadgeCorner'), desc: t('optBadgeCornerDesc'), controls: [cornerPreview, corner], indicator: cornerIndicator }),
+        prefSwitch({ path: 'filterSidebar', title: t('prefFilterSidebar'), desc: t('optFilterSidebarDesc'), iconName: 'sliders' })),
+      group('optGroupSuggestions',
+        prefSwitch({ path: 'exploration.enabled', title: t('suggestTitle'), desc: t('optSuggestDesc'), iconName: 'spark' }),
+        prefSwitch({ path: 'exploration.panelOpen', title: t('optSuggestOpen'), desc: t('optSuggestOpenDesc'), iconName: 'eye' }),
+        prefSwitch({ path: 'exploration.autoSelectRelatedChip', title: t('prefRelatedChip'), desc: t('optRelatedChipDesc'), iconName: 'check' })),
+      group('optGroupChannels',
+        row({ iconName: 'scan', title: t('optScanDefault'), desc: t('optScanDefaultDesc'), controls: [scanSelect], indicator: scanIndicator }),
+        prefSwitch({ path: 'autoPickSortOrder', title: t('optSortOrder'), desc: t('optSortOrderDesc'), iconName: 'sort' })),
+      group('optGroupCleanup',
+        prefSwitch({ path: 'cleanup.hideShorts', title: t('optHideShorts'), desc: t('optHideShortsDesc'), iconName: 'youtube' }),
+        prefSwitch({ path: 'cleanup.hideReposts', title: t('optHideReposts'), desc: t('optHideRepostsDesc'), iconName: 'cloud' }),
+        h('p', { class: 'op-note', text: t('optCleanupNote') }))
+    );
+    return p;
+  }
+
+  // === Playback ===
+  // Only here, on purpose: swapping the video streams is a deliberate choice,
+  // not a popup toggle to flip by accident.
+
+  function renderPlayback() {
+    const p = panel('optTabPlayback', 'optPlaybackIntro');
+    const spoof = S.prefs.spoofStreams || { enabled: false, client: 'ANDROID_VR' };
+
+    const enabledIndicator = savedIndicator();
+    const enabledSwitch = switchEl({
+      checked: spoof.enabled === true, label: t('optSpoofTitle'),
+      onChange: (v) => setPrefs({ spoofStreams: { enabled: v } }, enabledIndicator)
+    });
+
+    const clientIndicator = savedIndicator();
+    const client = segmented({
+      label: t('optSpoofClient'), value: spoof.client,
+      options: [
+        { value: 'ANDROID_VR', label: 'Android VR' },
+        { value: 'VISIONOS', label: 'visionOS' }
+      ],
+      onChange: (v) => setPrefs({ spoofStreams: { client: v } }, clientIndicator)
+    });
+
+    p.append(
+      group('optGroupStreams',
+        row({ iconName: 'wave', title: t('optSpoofTitle'), desc: t('optSpoofDesc'), tag: t('platformExperimental'), controls: [enabledSwitch], indicator: enabledIndicator }),
+        row({ iconName: 'layers', title: t('optSpoofClient'), desc: t('optSpoofClientDesc'), controls: [client], indicator: clientIndicator })),
+      group('optSpoofNoteTitle',
+        h('ul', { class: 'op-steps' },
+          ['optSpoofNoteTabs', 'optSpoofNoteKeep', 'optSpoofNoteOthers', 'optSpoofNoteFallback', 'optSpoofNoteBadge', 'optSpoofNoteUnofficial']
+            .map(key => h('li', { text: t(key) }))))
+    );
+    return p;
+  }
+
+  // === Presets ===
+
+  function renderPresets() {
+    const p = panel('optTabPresets', 'optPresetsIntro');
+    const list = h('div', { class: 'op-presets' });
+    const box = h('div', { class: 'op-group' }, list);
+
+    const presets = S.presets.slice().sort((a, b) => a.name.localeCompare(b.name));
+    if (!presets.length) {
+      list.append(h('div', { class: 'mg-empty' },
+        h('h2', { text: t('optPresetsEmptyTitle') }),
+        h('p', { text: t('optPresetsEmptyText') })));
+    }
+    presets.forEach(preset => list.append(presetItem(preset)));
+
+    const importInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true });
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files[0];
+      importInput.value = '';
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || data.metagroovePreset !== 1 || !data.name || !data.filters) throw new Error('not a preset');
+        const exists = S.presets.some(x => x.name === data.name);
+        const name = exists ? t('optPresetCopyName', [data.name]) : data.name;
+        await MG.sendMessage({ action: MSG.PRESET_SAVE, name, filters: data.filters });
+        await load();
+        rerender();
+        toast(t('presetSaved', [name]));
+      } catch (e) {
+        toast(t('optPresetImportFailed'), { error: true });
+      }
+    });
+
+    p.append(box, h('div', { class: 'op-actions' },
+      h('button', {
+        type: 'button', class: 'mg-btn',
+        on: { click: () => savePresetFromShared() }
+      }, icon('plus', 14), t('optPresetFromShared')),
+      h('button', { type: 'button', class: 'mg-btn', on: { click: () => importInput.click() } }, icon('upload', 14), t('optPresetImport')),
+      importInput));
+    return p;
+  }
+
+  function presetItem(preset) {
+    const item = h('div', { class: 'op-preset' });
+    const draw = () => {
+      clear(item);
+      item.append(
+        h('div', { class: 'op-preset__text' },
+          h('p', { class: 'op-preset__name', text: preset.name }),
+          h('p', { class: 'op-preset__sum', text: `${format.filtersSummary(preset.filters)}${preset.updatedAt ? ` · ${t('optPresetUpdatedOn', [format.date(preset.updatedAt)])}` : ''}` })),
+        h('div', { class: 'op-preset__acts' },
+          actionBtn('uiApply', 'check', () => applyPreset(preset), 'optPresetApplyAria', preset.name),
+          actionBtn('optPresetRefresh', 'refresh', () => refreshPreset(preset), 'optPresetRefreshAria', preset.name),
+          actionBtn('uiRename', 'edit', () => renameForm(), 'optPresetRenameAria', preset.name),
+          actionBtn('uiDuplicate', 'copy', () => duplicatePreset(preset), 'optPresetDuplicateAria', preset.name),
+          actionBtn('uiExport', 'download', () => download(`metagroove-preset-${preset.name.replace(/[^\w-]+/g, '_')}.json`, { metagroovePreset: 1, name: preset.name, filters: preset.filters }), 'optPresetExportAria', preset.name),
+          actionBtn('uiDelete', 'trash', () => deletePreset(preset), 'optPresetDeleteAria', preset.name, true)));
+    };
+    function renameForm() {
+      clear(item);
+      const input = h('input', { type: 'text', class: 'mg-input', value: preset.name, maxLength: 60, aria: { label: t('presetNamePlaceholder') } });
+      const form = h('form', null, input,
+        h('button', { type: 'submit', class: 'mg-btn mg-btn--primary mg-btn--sm', text: t('uiSave') }),
+        h('button', { type: 'button', class: 'mg-btn mg-btn--ghost mg-btn--sm', text: t('uiCancel'), on: { click: draw } }));
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = input.value.trim();
+        if (!name || name === preset.name) { draw(); return; }
+        await MG.sendMessage({ action: MSG.PRESET_RENAME, id: preset.id, name });
+        await load();
+        rerender();
+        toast(t('optPresetRenamed', [name]));
+      });
+      form.addEventListener('keydown', (e) => { if (e.key === 'Escape') draw(); });
+      item.append(form);
+      input.focus();
+      input.select();
+    }
+    draw();
+    return item;
+  }
+
+  function actionBtn(labelKey, iconName, onClick, ariaKey, name, danger) {
+    return h('button', {
+      type: 'button', class: `mg-btn mg-btn--sm ${danger ? 'mg-btn--danger' : 'mg-btn--ghost'}`,
+      aria: { label: t(ariaKey, [name]) }, on: { click: onClick }
+    }, icon(iconName, 13), t(labelKey));
+  }
+
+  async function applyPreset(preset) {
+    const previous = JSON.parse(JSON.stringify(S.global.filters));
+    await MG.sendMessage({ action: MSG.PRESET_APPLY, id: preset.id });
+    await load();
+    toast(t('optPresetAppliedShared', [preset.name]), {
+      actionLabel: t('uiUndo'),
+      onAction: async () => { await MG.sendMessage({ action: MSG.FILTERS_SET, scope: 'global', filters: previous }); await load(); }
     });
   }
 
-  // Elementi DOM
-  const elements = {
-    successMessage: document.getElementById('successMessage'),
-    
-    // Piattaforme
-    platformSoundCloud: document.getElementById('platformSoundCloud'),
-    platformYouTube: document.getElementById('platformYouTube'),
-    platformYouTubeMusic: document.getElementById('platformYouTubeMusic'),
+  async function refreshPreset(preset) {
+    const previous = JSON.parse(JSON.stringify(preset.filters));
+    await MG.sendMessage({ action: MSG.PRESET_SAVE, id: preset.id, name: preset.name, filters: S.global.filters });
+    await load();
+    rerender();
+    toast(t('presetUpdated', [preset.name]), {
+      actionLabel: t('uiUndo'),
+      onAction: async () => { await MG.sendMessage({ action: MSG.PRESET_SAVE, id: preset.id, name: preset.name, filters: previous }); await load(); rerender(); }
+    });
+  }
 
-    // Interface
-    showVerifiedYear: document.getElementById('showVerifiedYear'),
-    explorationMode: document.getElementById('explorationMode'),
+  async function duplicatePreset(preset) {
+    let name = t('optPresetCopyName', [preset.name]);
+    let n = 2;
+    while (S.presets.some(p => p.name === name)) name = `${t('optPresetCopyName', [preset.name])} ${n++}`;
+    await MG.sendMessage({ action: MSG.PRESET_SAVE, name, filters: preset.filters });
+    await load();
+    rerender();
+    toast(t('presetSaved', [name]));
+  }
 
-    // API Key
-    apiKeyInput: document.getElementById('apiKeyInput'),
-    saveApiKeyBtn: document.getElementById('saveApiKeyBtn'),
-    removeApiKeyBtn: document.getElementById('removeApiKeyBtn'),
-    
-    // Cache
-    cacheCount: document.getElementById('cacheCount'),
-    cacheSize: document.getElementById('cacheSize'),
-    refreshCacheStatsBtn: document.getElementById('refreshCacheStatsBtn'),
-    clearCacheBtn: document.getElementById('clearCacheBtn')
-  };
+  async function deletePreset(preset) {
+    await MG.sendMessage({ action: MSG.PRESET_DELETE, id: preset.id });
+    await load();
+    rerender();
+    toast(t('optPresetDeleted', [preset.name]), {
+      actionLabel: t('uiUndo'),
+      onAction: async () => { await MG.sendMessage({ action: MSG.PRESET_SAVE, name: preset.name, filters: preset.filters }); await load(); rerender(); }
+    });
+  }
 
-  // === Inizializzazione ===
-  
+  async function savePresetFromShared() {
+    let name = t('optPresetNewName');
+    let n = 2;
+    while (S.presets.some(p => p.name === name)) name = `${t('optPresetNewName')} ${n++}`;
+    await MG.sendMessage({ action: MSG.PRESET_SAVE, name, filters: S.global.filters });
+    await load();
+    rerender();
+    toast(t('presetSaved', [name]));
+  }
+
+  // === Data ===
+
+  function renderData() {
+    const p = panel('optTabData', 'optDataIntro');
+
+    // Date cache
+    const stats = h('div', { class: 'op-stats' }, h('div', null, h('b', { text: '…' }), h('span', { text: t('optCacheCount') })));
+    const cacheGroup = h('div', { class: 'op-group', role: 'group', aria: { label: t('optGroupCache') } },
+      h('h3', { text: t('optGroupCache') }));
+    const clearBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--danger' }, icon('trash', 14), t('optCacheClear'));
+    const cacheRow = row({ iconName: 'database', title: t('optCacheTitle'), desc: t('optCacheDesc'), controls: [clearBtn] });
+    cacheGroup.append(h('div', { class: 'op-row' }, stats), cacheRow);
+    async function loadCache() {
+      const r = await MG.sendMessage({ action: MSG.CACHE_STATS });
+      clear(stats);
+      if (!r || !r.success) { stats.append(h('span', { text: t('optCacheUnavailable') })); return; }
+      stats.append(
+        h('div', null, h('b', { text: format.number(r.count) }), h('span', { text: t('optCacheCount') })),
+        h('div', null, h('b', { text: format.bytes(r.sizeBytes) }), h('span', { text: t('optCacheSize') })),
+        h('div', null, h('b', { text: t('optCacheDays', [String(r.ttlDays)]) }), h('span', { text: t('optCacheTtl') })));
+      clearBtn.disabled = !r.count;
+      clearBtn.dataset.count = String(r.count);
+    }
+    clearBtn.addEventListener('click', () => {
+      confirmPanel(cacheGroup, {
+        text: t('optCacheConfirm', [format.number(Number(clearBtn.dataset.count || 0))]),
+        confirmLabel: t('optCacheClear'),
+        onConfirm: async () => {
+          await MG.sendMessage({ action: MSG.CACHE_CLEAR });
+          await loadCache();
+          toast(t('optCacheCleared'));
+        }
+      });
+    });
+    loadCache();
+
+    // Backup
+    const includeKey = h('input', { type: 'checkbox', id: 'includeKey' });
+    const keyWarning = h('p', { class: 'op-row__desc', hidden: true, style: { color: 'var(--mg-warning)' }, text: t('optBackupKeyWarning') });
+    includeKey.addEventListener('change', () => { keyWarning.hidden = !includeKey.checked; });
+    const exportBtn = h('button', { type: 'button', class: 'mg-btn' }, icon('download', 14), t('uiExport'));
+    exportBtn.addEventListener('click', async () => {
+      const r = await MG.sendMessage({ action: MSG.DATA_EXPORT, includeSecrets: includeKey.checked });
+      if (!r || !r.success) { toast(t('uiSaveFailed'), { error: true }); return; }
+      download(`metagroove-backup-${today()}.json`, r.data);
+      toast(t('optBackupExported'));
+    });
+
+    const backupGroup = h('div', { class: 'op-group', role: 'group', aria: { label: t('optGroupBackup') } }, h('h3', { text: t('optGroupBackup') }));
+    const exportRow = h('div', { class: 'op-row' },
+      h('div', { class: 'op-row__text' },
+        h('p', { class: 'op-row__title', text: t('optBackupExportTitle') }),
+        h('label', { class: 'mg-check', style: { marginTop: '8px' } }, includeKey, h('span', { text: t('optBackupIncludeKey') })),
+        keyWarning),
+      h('div', { class: 'op-row__controls' }, exportBtn));
+
+    const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true });
+    const importBtn = h('button', { type: 'button', class: 'mg-btn', on: { click: () => fileInput.click() } }, icon('upload', 14), t('optBackupChoose'));
+    const importRow = row({ iconName: 'upload', title: t('optBackupImportTitle'), desc: t('optBackupImportDesc'), controls: [importBtn, fileInput] });
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files[0];
+      fileInput.value = '';
+      if (!file) return;
+      let data = null;
+      try { data = JSON.parse(await file.text()); } catch (e) { data = null; }
+      showImportPreview(backupGroup, file.name, data);
+    });
+    backupGroup.append(exportRow, importRow);
+
+    // Reset
+    const resetGroup = h('div', { class: 'op-group', role: 'group', aria: { label: t('optGroupReset') } }, h('h3', { text: t('optGroupReset') }));
+    const resetBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--danger' }, t('optResetButton'));
+    resetGroup.append(row({ iconName: 'refresh', title: t('optResetTitle'), desc: t('optResetDesc'), controls: [resetBtn] }));
+    resetBtn.addEventListener('click', () => confirmPanel(resetGroup, {
+      text: t('optResetConfirmTitle'),
+      items: [t('optResetItemFilters'), t('optResetItemPresets'), t('optResetItemPrefs'), t('optResetItemKey'), t('optResetItemCache')],
+      confirmLabel: t('optResetConfirm'),
+      onConfirm: async () => {
+        await MG.sendMessage({ action: MSG.DATA_RESET });
+        MGTheme.set('auto');
+        await load();
+        rerender();
+        toast(t('optResetDone'));
+      }
+    }));
+
+    p.append(cacheGroup, backupGroup, resetGroup);
+    return p;
+  }
+
+  // Inline confirmation inside a group; the only way through is an explicit button.
+  function confirmPanel(container, { text, items = [], confirmLabel, onConfirm }) {
+    const existing = container.querySelector('.op-confirm');
+    if (existing) existing.remove();
+    const confirmBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--danger', text: confirmLabel });
+    const box = h('div', { class: 'op-confirm', role: 'alertdialog', aria: { label: text } },
+      h('p', { style: { margin: '0' } }, h('b', { text })),
+      items.length ? h('ul', null, items.map(i => h('li', { text: i }))) : null,
+      h('div', { class: 'op-confirm__actions' }, confirmBtn,
+        h('button', { type: 'button', class: 'mg-btn', text: t('uiCancel'), on: { click: () => box.remove() } })));
+    confirmBtn.addEventListener('click', async () => { confirmBtn.disabled = true; await onConfirm(); box.remove(); });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') box.remove(); });
+    container.append(box);
+    confirmBtn.focus();
+  }
+
+  function describeBackup(data) {
+    if (!data || typeof data !== 'object') return null;
+    if (data.metagrooveBackup === 3 && data.state) {
+      const s = data.state;
+      return {
+        version: 3,
+        filters: s.global && s.global.filters,
+        presets: Array.isArray(s.presets) ? s.presets.length : 0,
+        hasKey: !!(s.secrets && s.secrets.youtubeApiKey)
+      };
+    }
+    if (data.metagrooveBackup === 2) {
+      const migrated = MG.schema.migrate(data, {});
+      return {
+        version: 2,
+        filters: migrated.global.filters,
+        presets: migrated.presets.length,
+        hasKey: !!migrated.secrets.youtubeApiKey
+      };
+    }
+    return null;
+  }
+
+  function showImportPreview(container, fileName, data) {
+    const old = container.querySelector('.op-preview');
+    if (old) old.remove();
+    const info = describeBackup(data);
+    if (!info) {
+      container.append(h('div', { class: 'op-preview' }, banner({ kind: 'danger', text: t('optBackupNotValid', [fileName]) })));
+      return;
+    }
+    const importBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--primary mg-btn--sm', text: t('optBackupImportConfirm') });
+    const box = h('div', { class: 'op-preview', role: 'region', aria: { label: fileName } },
+      h('p', { style: { margin: '0' } }, h('b', { text: fileName }), ` · ${info.version === 2 ? t('optBackupOldFormat') : t('optBackupFormat')}`),
+      h('ul', null,
+        h('li', { text: t('optBackupPreviewFilters', [format.filtersSummary(MG.schema.normalizeFilters(info.filters))]) }),
+        h('li', { text: t('optBackupPreviewPresets', [String(info.presets), String(S.presets.length)]) }),
+        h('li', { text: info.hasKey ? t('optBackupPreviewKey') : t('optBackupPreviewNoKey') })),
+      h('p', { class: 'op-row__desc', style: { margin: '0' }, text: t('optBackupPreviewWarn') }),
+      h('div', { class: 'op-confirm__actions' }, importBtn,
+        h('button', { type: 'button', class: 'mg-btn mg-btn--ghost mg-btn--sm', text: t('uiCancel'), on: { click: () => box.remove() } })));
+    importBtn.addEventListener('click', async () => {
+      const r = await MG.sendMessage({ action: MSG.DATA_IMPORT, data });
+      if (!r || !r.success) { toast(t('optBackupNotValid', [fileName]), { error: true }); return; }
+      await load();
+      MGTheme.set(S.prefs.theme);
+      rerender();
+      toast(t('optBackupImported'));
+    });
+    container.append(box);
+    importBtn.focus();
+  }
+
+  // === Advanced ===
+
+  function renderAdvanced() {
+    const p = panel('optTabAdvanced', 'optAdvancedIntro');
+
+    const keyInput = h('input', { type: 'password', class: 'mg-input', id: 'apiKey', autocomplete: 'off', spellcheck: false, placeholder: t('optKeyPlaceholder'), aria: { label: t('optKeyTitle') } });
+    const showBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--sm', aria: { pressed: false } }, icon('eye', 13), t('uiShow'));
+    showBtn.addEventListener('click', () => {
+      const show = keyInput.type === 'password';
+      keyInput.type = show ? 'text' : 'password';
+      showBtn.setAttribute('aria-pressed', String(show));
+      clear(showBtn).append(icon(show ? 'eyeOff' : 'eye', 13), show ? t('uiHide') : t('uiShow'));
+    });
+    const result = h('div', { role: 'status', aria: { live: 'polite' } });
+    const indicator = savedIndicator();
+    const verifyBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--sm', text: t('optKeyVerify') });
+    const saveBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--primary mg-btn--sm', text: t('uiSave') });
+    const removeBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--danger mg-btn--sm', text: t('optKeyRemove') });
+
+    verifyBtn.addEventListener('click', async () => {
+      verifyBtn.disabled = true;
+      clear(result).append(h('p', { class: 'op-row__desc', text: t('optKeyChecking') }));
+      const r = await MG.sendMessage({ action: MSG.APIKEY_VERIFY, apiKey: keyInput.value });
+      verifyBtn.disabled = false;
+      clear(result).append(r && r.ok
+        ? banner({ kind: 'success', text: t('optKeyValid') })
+        : banner({ kind: 'danger', text: r && r.error === 'empty' ? t('optKeyEmpty') : t('optKeyInvalid', [(r && r.error) || '?']) }));
+    });
+    saveBtn.addEventListener('click', async () => {
+      const r = await MG.sendMessage({ action: MSG.SECRETS_SET, youtubeApiKey: keyInput.value });
+      indicator.flash(!!(r && r.success));
+    });
+    removeBtn.addEventListener('click', async () => {
+      const previous = keyInput.value;
+      const r = await MG.sendMessage({ action: MSG.SECRETS_SET, youtubeApiKey: '' });
+      keyInput.value = '';
+      clear(result);
+      indicator.flash(!!(r && r.success), t('optKeyRemoved'));
+      if (previous) {
+        toast(t('optKeyRemoved'), {
+          actionLabel: t('uiUndo'),
+          onAction: async () => { await MG.sendMessage({ action: MSG.SECRETS_SET, youtubeApiKey: previous }); keyInput.value = previous; }
+        });
+      }
+    });
+    MG.sendMessage({ action: MSG.SECRETS_GET }).then(r => { if (r && r.success) keyInput.value = r.youtubeApiKey || ''; });
+
+    const keyGroup = h('div', { class: 'op-group', role: 'group', aria: { label: t('optKeyTitle') } },
+      h('h3', { text: t('optKeyTitle') }),
+      h('div', { class: 'op-row op-row--stack' },
+        h('p', { class: 'op-row__desc', style: { margin: '0' }, text: t('optKeyDesc') }),
+        h('div', { class: 'op-key' }, keyInput, showBtn, verifyBtn, saveBtn, removeBtn, indicator),
+        result,
+        h('p', { class: 'op-row__desc', style: { margin: '0' } },
+          t('optKeyHowTo'), ' ',
+          h('a', { href: 'https://console.cloud.google.com/apis/credentials', target: '_blank', rel: 'noopener', text: t('optKeyHowToLink') }))));
+
+    p.append(keyGroup,
+      group('optGroupDiagnostics', prefSwitch({ path: 'debugLogs', title: t('optDebugLogs'), desc: t('optDebugLogsDesc'), iconName: 'info' })));
+    return p;
+  }
+
+  // === Tabs ===
+
+  let current = 'general';
+
+  function rerender() {
+    const tab = TABS.find(x => x.id === current) || TABS[0];
+    const main = clear($('main'));
+    const content = tab.render();
+    content.id = `panel-${tab.id}`;
+    content.setAttribute('role', 'tabpanel');
+    content.setAttribute('aria-labelledby', `tab-${tab.id}`);
+    content.tabIndex = -1;
+    main.append(content);
+  }
+
+  function select(id, focusPanel) {
+    current = TABS.some(x => x.id === id) ? id : 'general';
+    document.querySelectorAll('#tabs [role="tab"]').forEach(btn => {
+      const on = btn.dataset.tab === current;
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+    });
+    if (location.hash !== `#${current}`) history.replaceState(null, '', `#${current}`);
+    rerender();
+    if (focusPanel) $(`panel-${current}`).focus();
+  }
+
+  function buildTabs() {
+    const list = $('tabs');
+    TABS.forEach(tab => list.append(h('button', {
+      type: 'button', role: 'tab', id: `tab-${tab.id}`, data: { tab: tab.id },
+      aria: { controls: `panel-${tab.id}`, selected: false }, tabIndex: -1,
+      on: { click: () => select(tab.id, false) }
+    }, t(tab.label))));
+    list.addEventListener('keydown', (e) => {
+      const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+      const i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      let next = null;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      if (e.key === 'Home') next = tabs[0];
+      if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); select(next.dataset.tab, false); next.focus(); }
+    });
+  }
+
+  // === Init ===
+
   async function init() {
+    MG.applyI18n();
+    try { $('version').textContent = `v${chrome.runtime.getManifest().version}`; } catch (e) { /* no manifest */ }
     try {
-      applyI18n();
-      await loadGlobalSettings();
-      await loadAPIKey();
-      await loadCacheStats();
-      setupEventListeners();
-    } catch (error) {
-      console.error('Errore inizializzazione options:', error);
-      showMessage(t('optionsErrorLoading') || 'Errore caricamento impostazioni', 'error');
-    }
-  }
-
-  // === Event Listeners ===
-  
-  function setupEventListeners() {
-    elements.platformSoundCloud.addEventListener('change', saveGlobalSettings);
-    elements.platformYouTube.addEventListener('change', saveGlobalSettings);
-    elements.platformYouTubeMusic.addEventListener('change', saveGlobalSettings);
-    
-    if (elements.showVerifiedYear) {
-      elements.showVerifiedYear.addEventListener('change', saveGlobalSettings);
-    }
-    if (elements.explorationMode) {
-      elements.explorationMode.addEventListener('change', saveGlobalSettings);
-    }
-
-    elements.saveApiKeyBtn.addEventListener('click', saveAPIKey);
-    elements.removeApiKeyBtn.addEventListener('click', removeAPIKey);
-    elements.refreshCacheStatsBtn.addEventListener('click', loadCacheStats);
-    elements.clearCacheBtn.addEventListener('click', clearCache);
-  }
-
-  // === Impo Globali ===
-
-  async function loadGlobalSettings() {
-    try {
-      const result = await storage.get(['metagroove_platforms', 'metagroove_options']);
-      
-      const platforms = result.metagroove_platforms || {
-        soundcloud: true,
-        youtube: true,
-        youtube_music: false 
-      };
-      
-      const options = result.metagroove_options || {
-        showVerifiedYear: true,
-        explorationMode: false
-      };
-      
-      elements.platformSoundCloud.checked = platforms.soundcloud;
-      elements.platformYouTube.checked = platforms.youtube;
-      elements.platformYouTubeMusic.checked = platforms.youtube_music;
-      
-      if (elements.showVerifiedYear) {
-        elements.showVerifiedYear.checked = options.showVerifiedYear;
-      }
-      if (elements.explorationMode) {
-        elements.explorationMode.checked = options.explorationMode || false;
-      }
-    } catch (error) {
-      console.error('Errore caricamento impostazioni globali', error);
-    }
-  }
-
-  async function saveGlobalSettings() {
-    const platforms = {
-      soundcloud: elements.platformSoundCloud.checked,
-      youtube: elements.platformYouTube.checked,
-      youtube_music: elements.platformYouTubeMusic.checked
-    };
-    
-    const options = {
-      showVerifiedYear: elements.showVerifiedYear ? elements.showVerifiedYear.checked : true,
-      explorationMode: elements.explorationMode ? elements.explorationMode.checked : false
-    };
-    
-    try {
-      await storage.set({ 
-        metagroove_platforms: platforms,
-        metagroove_options: options 
+      chrome.commands.getAll((commands) => {
+        void chrome.runtime.lastError;
+        const cmd = (commands || []).find(c => c.name === 'toggle-filters');
+        S.shortcut = cmd && cmd.shortcut ? cmd.shortcut : '';
+        if (current === 'general') rerender();
       });
-      // Force reload of active tabs to apply changes immediately? 
-      // Not strictly necessary as content scripts react to storage changes or page reload.
-    } catch (error) {
-      console.error('Errore salvataggio', error);
-      showMessage('Errore salvataggio', 'error');
-    }
-  }
-
-  // === API Key ===
-  
-  async function loadAPIKey() {
+    } catch (e) { /* commands API missing */ }
+    buildTabs();
     try {
-      const response = await sendMessage({ action: 'getYouTubeAPIKey' });
-      if (response?.success && response.apiKey) {
-        elements.apiKeyInput.value = response.apiKey;
-      }
-    } catch (error) {
-      console.error('Errore caricamento API key:', error);
+      await load();
+    } catch (e) {
+      $('main').append(banner({ kind: 'danger', text: t('popupLoadFailed') }));
+      return;
     }
+    select(location.hash.replace('#', '') || 'general', false);
+    window.addEventListener('hashchange', () => select(location.hash.replace('#', ''), true));
   }
 
-  async function saveAPIKey() {
-    try {
-      const apiKey = elements.apiKeyInput.value.trim();
-      
-      if (!apiKey) {
-        showMessage(t('optionsApiKeyInvalid') || 'Inserisci un\'API key valida', 'error');
-        return;
-      }
-
-      elements.saveApiKeyBtn.disabled = true;
-      elements.saveApiKeyBtn.textContent = t('optionsSaving') || 'Salvataggio...';
-
-      const response = await sendMessage({ 
-        action: 'setYouTubeAPIKey',
-        apiKey: apiKey
-      });
-
-      if (response?.success) {
-        showMessage(t('optionsApiKeySaved') || '✓ API Key salvata con successo!', 'success');
-      } else {
-        throw new Error(response?.error || t('optionsErrorSaving') || 'Errore salvataggio');
-      }
-    } catch (error) {
-      console.error('Errore salvataggio API key:', error);
-      showMessage((t('optionsErrorSavingApiKey') || 'Errore salvataggio API key') + ': ' + error.message, 'error');
-    } finally {
-      elements.saveApiKeyBtn.disabled = false;
-      elements.saveApiKeyBtn.textContent = t('btnSaveApiKey') || 'Salva API Key';
-    }
-  }
-
-  async function removeAPIKey() {
-    try {
-      const confirmed = confirm(t('optionsConfirmRemoveApiKey') || 'Vuoi davvero rimuovere l\'API key?\n\nL\'estensione userà solo fetch HTML gratuito.');
-      if (!confirmed) return;
-
-      elements.removeApiKeyBtn.disabled = true;
-      elements.removeApiKeyBtn.textContent = t('optionsRemoving') || 'Rimozione...';
-
-      const response = await sendMessage({ 
-        action: 'setYouTubeAPIKey',
-        apiKey: ''
-      });
-
-      if (response?.success) {
-        elements.apiKeyInput.value = '';
-        showMessage(t('optionsApiKeyRemoved') || '✓ API Key rimossa', 'success');
-      } else {
-        throw new Error(response?.error || t('optionsErrorRemoving') || 'Errore rimozione');
-      }
-    } catch (error) {
-      console.error('Errore rimozione API key:', error);
-      showMessage((t('optionsErrorRemovingApiKey') || 'Errore rimozione API key') + ': ' + error.message, 'error');
-    } finally {
-      elements.removeApiKeyBtn.disabled = false;
-      elements.removeApiKeyBtn.textContent = t('btnRemoveApiKey') || 'Rimuovi API Key';
-    }
-  }
-
-  // === Cache ===
-  
-  async function loadCacheStats() {
-    try {
-      elements.refreshCacheStatsBtn.disabled = true;
-      elements.refreshCacheStatsBtn.textContent = t('loading') || 'Caricamento...';
-
-      // Richiedi statistiche cache al service worker
-      const response = await sendMessage({ action: 'getCacheStats' });
-
-      if (response?.success) {
-        const count = response.count || 0;
-        const size = response.sizeBytes || 0;
-
-        elements.cacheCount.textContent = count.toLocaleString();
-        elements.cacheSize.textContent = formatBytes(size);
-      } else {
-        elements.cacheCount.textContent = '-';
-        elements.cacheSize.textContent = '-';
-      }
-    } catch (error) {
-      console.error('Errore caricamento statistiche cache:', error);
-      elements.cacheCount.textContent = '?';
-      elements.cacheSize.textContent = '?';
-    } finally {
-      elements.refreshCacheStatsBtn.disabled = false;
-      elements.refreshCacheStatsBtn.textContent = t('btnRefreshStats') || '🔄 Aggiorna Statistiche';
-    }
-  }
-
-  async function clearCache() {
-    try {
-      const confirmed = confirm(t('optionsConfirmClearCache') ||
-        'Vuoi davvero pulire tutta la cache delle date video?\n\n' +
-        'Questo forzerà il re-fetch di tutte le date dalla prossima visita.'
-      );
-      if (!confirmed) return;
-
-      elements.clearCacheBtn.disabled = true;
-      elements.clearCacheBtn.textContent = t('optionsClearing') || '🗑️ Pulizia...';
-
-      const response = await sendMessage({ action: 'clearVideoDateCache' });
-
-      if (response?.success) {
-        showMessage(t('optionsCacheCleared') || '✓ Cache pulita con successo!', 'success');
-        await loadCacheStats(); // Ricarica statistiche
-      } else {
-        throw new Error(response?.error || t('optionsErrorClearing') || 'Errore pulizia cache');
-      }
-    } catch (error) {
-      console.error('Errore pulizia cache:', error);
-      showMessage((t('optionsErrorClearingCache') || 'Errore pulizia cache') + ': ' + error.message, 'error');
-    } finally {
-      elements.clearCacheBtn.disabled = false;
-      elements.clearCacheBtn.textContent = t('btnClearCache') || '🗑️ Pulisci Tutta la Cache';
-    }
-  }
-
-  // === UI Helpers ===
-  
-  function showMessage(message, type = 'success') {
-    elements.successMessage.textContent = message;
-    elements.successMessage.className = 'success-message show';
-    elements.successMessage.style.background = type === 'error' ? '#ef4444' : '#10b981';
-
-    setTimeout(() => {
-      elements.successMessage.classList.remove('show');
-    }, 4000);
-  }
-
-  function formatBytes(bytes) {
-    if (bytes <= 2) return 'Vuota (0 B)'; // 2 bytes = "{}" empty JSON
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-  }
-
-  // === Communication ===
-  
-  function sendMessage(message) {
-    return new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage(message, (response) => {
-        if (chrome.runtime.lastError) {
-          return reject(chrome.runtime.lastError);
-        }
-        resolve(response);
-      });
-    });
-  }
-
-  // Start
   init();
 })();

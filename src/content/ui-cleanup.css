@@ -1,0 +1,27 @@
+/* Page cleanup (prefs.cleanup): whole sections of the platform hidden by
+   CSS alone, so they never flash in and need no per-card work. One <style>
+   in the page, rules keyed on attributes that lifecycle.js sets on <html>
+   while the option is on and MetaGroove is not paused.
+   Selectors measured on youtube.com and soundcloud.com in September 2026.
+   Compiled into content/ui-styles.js as MG.uiCleanupCss. */
+
+/* YouTube Shorts: search and home shelves, Shorts cards in any list, the
+   side menu entry and the channel tab. */
+html[data-mg-no-shorts] grid-shelf-view-model:has(ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2),
+html[data-mg-no-shorts] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-mg-no-shorts] ytd-rich-shelf-renderer[is-shorts],
+html[data-mg-no-shorts] ytd-reel-shelf-renderer,
+html[data-mg-no-shorts] ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html[data-mg-no-shorts] ytd-video-renderer:has(a[href^="/shorts/"]),
+html[data-mg-no-shorts] ytd-guide-entry-renderer:has(a[href="/shorts/"], a[title="Shorts"]),
+html[data-mg-no-shorts] ytd-mini-guide-entry-renderer:has(a[href="/shorts/"], a[title="Shorts"]),
+html[data-mg-no-shorts] yt-tab-shape[tab-title="Shorts"] {
+  display: none !important;
+}
+
+/* SoundCloud reposts: on a profile the line "Reposted by …" sits in the
+   track title; in the stream the item carries a repost context. */
+html[data-mg-no-reposts] .soundList__item:has(.soundTitle__info .sc-ministats-reposts),
+html[data-mg-no-reposts] .soundList__item:has(.soundContext__repost) {
+  display: none !important;
+}

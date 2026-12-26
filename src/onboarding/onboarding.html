@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="onbTitle">Welcome to MetaGroove</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="onboarding.css">
+</head>
+<body>
+  <header class="onb-head">
+    <div class="onb-bar">
+      <p class="onb-brand"><img class="mg-logo" src="../assets/icons/icon-48.png" alt=""><span class="mg-wordmark">MetaGroove</span></p>
+      <p class="onb-count" id="count"></p>
+    </div>
+  </header>
+
+  <main class="onb">
+    <section class="onb-step" id="pane" aria-live="polite"></section>
+    <aside class="onb-demo" id="demo" data-i18n-aria-label="onbDemoLabel"></aside>
+  </main>
+
+  <script src="../shared/platform.js"></script>
+  <script src="../shared/messages.js"></script>
+  <script src="../shared/schema.js"></script>
+  <script src="../shared/i18n.js"></script>
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/insight.js"></script>
+  <script src="../shared/theme.js"></script>
+  <script src="onboarding.js"></script>
+</body>
+</html>

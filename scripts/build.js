@@ -1,80 +1,403 @@
 #!/usr/bin/env node
+/**
+ * MetaGroove build script - zero dependencies.
+ *
+ * Copies src/ to dist/<target>/ and generates a target-specific manifest:
+ *   - chrome : Manifest V3 with a background service worker
+ *   - firefox: Manifest V3 with a background event page (scripts array)
+ *
+ * Also generates src/content/ui-styles.js (in-page Shadow DOM styles) from
+ * the stylesheets; `styles` regenerates it, validate checks it is current.
+ *
+ * Usage: node scripts/build.js [chrome|firefox|all|chrome-playback|firefox-playback|validate|styles]
+ */
 
-// Script di build per MetaGroove
+'use strict';
+
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const zlib = require('zlib');
 
-const TARGET = process.env.TARGET || 'chrome';
-const MODE = process.env.NODE_ENV || 'production';
+const ROOT = path.resolve(__dirname, '..');
+const SRC = path.join(ROOT, 'src');
+const DIST = path.join(ROOT, 'dist');
 
-console.log(`🚀 Building MetaGroove for ${TARGET} in ${MODE} mode...`);
+const FIREFOX_GECKO_ID = '{44df8213-a17e-4915-a006-187d6d34bd96}';
+const FIREFOX_MIN_VERSION = '128.0';
 
-// Pulisci directory di output
-const distDir = path.join(__dirname, '..', 'dist', TARGET);
-if (fs.existsSync(distDir)) {
-  fs.rmSync(distDir, { recursive: true, force: true });
+// Shared modules every background context needs, in load order. Chrome loads
+// them through importScripts (guarded in the service worker itself); Firefox
+// event pages have no importScripts, so they are listed here instead. Must
+// match the importScripts block in service-worker.js — validate() enforces it.
+const SHARED_BACKGROUND_SCRIPTS = [
+  'shared/platform.js',
+  'shared/messages.js',
+  'shared/schema.js',
+  'shared/i18n.js',
+  'shared/innertube.js'
+];
+
+// Background-only modules after the shared ones.
+const BACKGROUND_SCRIPTS = [
+  ...SHARED_BACKGROUND_SCRIPTS,
+  'background/store.js'
+];
+
+// In-page styles: the UI MetaGroove draws inside YouTube / SoundCloud lives in
+// a Shadow DOM and cannot link the extension's stylesheets (that would need
+// web_accessible_resources, which lets any page fingerprint the extension).
+// The shared tokens and components are therefore copied into a generated
+// script at build time, with :root rewritten to :host.
+const THEME_CSS = 'shared/theme.css';
+const INPAGE_CSS = 'content/ui-inpage.css';     // in-page-only components
+const REVEAL_CSS = 'content/ui-reveal.css';     // page-global "show hidden" rules
+const CLEANUP_CSS = 'content/ui-cleanup.css';   // page-global cleanup rules
+const STYLES_JS = 'content/ui-styles.js';       // generated
+// Style sources that are compiled into STYLES_JS and not shipped as files.
+const BUILD_EXCLUDE = new Set([INPAGE_CSS, REVEAL_CSS, CLEANUP_CSS]);
+
+// "Spoof video streams" plays YouTube with another app's streams. It has
+// nothing to do with years and depends on details YouTube changes, so the
+// store packages ship without it: no scripts, no option, no texts. The
+// *-playback targets build a personal copy that has it.
+const PLAYBACK_PAGE_SCRIPT = 'content/yt/spoof-streams.js';     // page world, with page-bridge.js
+const PLAYBACK_CONFIG_SCRIPT = 'content/yt/spoof-config.js';    // isolated world, document_start
+const PLAYBACK_TEXTS = /^(optTabPlayback|optPlaybackIntro|optGroupStreams|optSpoof\w*|pgStreams\w*|pgPanelStreams|guideFaqPlayback\w*)$/;
+
+function log(msg) {
+  process.stdout.write(`[build] ${msg}\n`);
 }
 
-try {
-  // Esegui webpack build
-  const webpackCmd = `npx webpack --env target=${TARGET} --mode=${MODE}`;
-  console.log(`📦 Running: ${webpackCmd}`);
-  execSync(webpackCmd, { stdio: 'inherit' });
+function readSrc(rel) {
+  return fs.readFileSync(path.join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
+}
 
-  // Crea package info
-  const packageInfo = {
-    name: 'MetaGroove',
-    version: '1.0.0',
-    target: TARGET,
-    buildDate: new Date().toISOString(),
-    mode: MODE
-  };
+function toHostSelectors(css) {
+  return css
+    .replace(/:root:not\((\[[^\]]+\])\)/g, ':host(:not($1))')
+    .replace(/:root(\[[^\]]+\])/g, ':host($1)')
+    .replace(/:root\b/g, ':host');
+}
 
-  fs.writeFileSync(
-    path.join(distDir, 'build-info.json'),
-    JSON.stringify(packageInfo, null, 2)
-  );
+function minifyCss(css) {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{}:;,>])\s*/g, '$1')
+    .replace(/;}/g, '}')
+    .trim();
+}
 
-  console.log(`✅ Build completato per ${TARGET}!`);
-  console.log(`📁 Output: ${distDir}`);
+function generatedStyles() {
+  const theme = readSrc(THEME_CSS);
+  const blocks = [...theme.matchAll(/\/\* @inpage:start \*\/([\s\S]*?)\/\* @inpage:end \*\//g)].map(m => m[1]);
+  if (!blocks.length) fail(`${THEME_CSS} has no @inpage section`);
+  const shadow = minifyCss(toHostSelectors(blocks.join('\n')) + '\n' + readSrc(INPAGE_CSS));
+  const reveal = minifyCss(readSrc(REVEAL_CSS));
+  const cleanup = minifyCss(readSrc(CLEANUP_CSS));
+  return [
+    '// GENERATED by `node scripts/build.js styles` from shared/theme.css (@inpage',
+    '// sections, :root → :host), content/ui-inpage.css, content/ui-reveal.css and',
+    '// content/ui-cleanup.css.',
+    '// Do not edit: change the sources and regenerate; validate fails when stale.',
+    '',
+    "'use strict';",
+    '',
+    'globalThis.MG = globalThis.MG || {};',
+    `MG.uiStyles = ${JSON.stringify(shadow)};`,
+    `MG.uiRevealCss = ${JSON.stringify(reveal)};`,
+    `MG.uiCleanupCss = ${JSON.stringify(cleanup)};`,
+    ''
+  ].join('\n');
+}
 
-  // Mostra dimensioni file
-  const stats = getDirectorySize(distDir);
-  console.log(`📊 Dimensione totale: ${formatBytes(stats.size)}`);
-  console.log(`📄 File totali: ${stats.files}`);
+function writeStyles() {
+  fs.writeFileSync(path.join(SRC, STYLES_JS), generatedStyles());
+  log(`styles -> src/${STYLES_JS}`);
+}
 
-} catch (error) {
-  console.error('❌ Build fallito:', error.message);
+function fail(msg) {
+  process.stderr.write(`[build] ERROR: ${msg}\n`);
   process.exit(1);
 }
 
-function getDirectorySize(dirPath) {
-  let totalSize = 0;
-  let totalFiles = 0;
+// Tolerates a UTF-8 BOM (some Windows editors add one).
+function readJSON(file) {
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  return JSON.parse(text);
+}
 
-  function calculateSize(currentPath) {
-    const stats = fs.statSync(currentPath);
-    
-    if (stats.isDirectory()) {
-      const files = fs.readdirSync(currentPath);
-      files.forEach(file => {
-        calculateSize(path.join(currentPath, file));
-      });
-    } else {
-      totalSize += stats.size;
-      totalFiles++;
+// --- Validation -------------------------------------------------------------
+
+function validate() {
+  const manifestPath = path.join(SRC, 'manifest.json');
+  if (!fs.existsSync(manifestPath)) fail('src/manifest.json missing');
+  const manifest = readJSON(manifestPath);
+
+  // manifest.json is the single version source; package.json must follow.
+  const pkg = readJSON(path.join(ROOT, 'package.json'));
+  if (pkg.version !== manifest.version) {
+    fail(`version mismatch: manifest.json ${manifest.version} != package.json ${pkg.version}`);
+  }
+
+  // Every file referenced by the manifest must exist in src/.
+  const referenced = [];
+  if (manifest.background?.service_worker) referenced.push(manifest.background.service_worker);
+  for (const cs of manifest.content_scripts || []) referenced.push(...(cs.js || []));
+  if (manifest.action?.default_popup) referenced.push(manifest.action.default_popup);
+  if (manifest.options_ui?.page) referenced.push(manifest.options_ui.page);
+  for (const icon of Object.values(manifest.icons || {})) referenced.push(icon);
+
+  for (const file of referenced) {
+    if (!fs.existsSync(path.join(SRC, file))) fail(`manifest references missing file: ${file}`);
+  }
+
+  // Locales must parse and contain every key used in the default locale.
+  const locales = fs.readdirSync(path.join(SRC, '_locales'));
+  const keysByLocale = {};
+  for (const locale of locales) {
+    const file = path.join(SRC, '_locales', locale, 'messages.json');
+    const messages = readJSON(file);
+    keysByLocale[locale] = new Set(Object.keys(messages));
+  }
+  const defaultKeys = keysByLocale[manifest.default_locale || 'en'];
+  for (const [locale, keys] of Object.entries(keysByLocale)) {
+    for (const key of defaultKeys) {
+      if (!keys.has(key)) fail(`locale "${locale}" missing key "${key}"`);
     }
   }
 
-  calculateSize(dirPath);
-  return { size: totalSize, files: totalFiles };
+  // The Firefox background script list and the service worker's importScripts
+  // block are two spellings of the same load order; a silent drift would ship
+  // a Firefox build without a shared module.
+  const workerText = fs.readFileSync(
+    path.join(SRC, manifest.background.service_worker), 'utf8');
+  const imported = [...workerText.matchAll(/'([^']+)'/g)]
+    .map(m => m[1])
+    .filter(p => p.endsWith('.js'))
+    .map(p => p.startsWith('../') ? p.slice(3) : p.replace(/^\.\//, 'background/'));
+  const expected = [...BACKGROUND_SCRIPTS];
+  if (JSON.stringify(imported) !== JSON.stringify(expected)) {
+    fail(`service-worker.js importScripts (${imported.join(', ')}) does not match ` +
+         `SHARED_BACKGROUND_SCRIPTS (${expected.join(', ')})`);
+  }
+
+  // Every script and stylesheet an extension page loads must exist.
+  for (const page of listFiles(SRC).filter(f => f.name.endsWith('.html'))) {
+    const html = page.data.toString('utf8');
+    for (const m of html.matchAll(/(?:src|href)="([^"#:]+\.(?:js|css|png))"/g)) {
+      const target = path.normalize(path.join(SRC, path.dirname(page.name), m[1]));
+      if (!fs.existsSync(target)) fail(`${page.name} references missing file: ${m[1]}`);
+    }
+  }
+
+  // The generated in-page styles must match their sources.
+  const stylesPath = path.join(SRC, STYLES_JS);
+  const current = fs.existsSync(stylesPath) ? fs.readFileSync(stylesPath, 'utf8').replace(/\r\n/g, '\n') : '';
+  if (current !== generatedStyles()) {
+    fail(`src/${STYLES_JS} is stale: run "node scripts/build.js styles"`);
+  }
+
+  log(`validate OK (${referenced.length} files, ${locales.length} locales, ${defaultKeys.size} keys)`);
+  return manifest;
 }
 
-function formatBytes(bytes) {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+// --- Manifest transforms ----------------------------------------------------
+
+function manifestFor(target, base, playback) {
+  const manifest = JSON.parse(JSON.stringify(base));
+
+  if (playback) {
+    const page = manifest.content_scripts.find(entry => entry.world === 'MAIN');
+    page.js.push(PLAYBACK_PAGE_SCRIPT);
+    manifest.content_scripts.push({
+      matches: page.matches, exclude_matches: page.exclude_matches, js: [PLAYBACK_CONFIG_SCRIPT], run_at: 'document_start'
+    });
+  }
+
+  if (target === 'firefox') {
+    // Firefox MV3 uses an event page instead of a service worker; event pages
+    // cannot importScripts, so the shared modules are loaded as a script list.
+    manifest.background = {
+      scripts: [...BACKGROUND_SCRIPTS, base.background.service_worker]
+    };
+    manifest.browser_specific_settings = {
+      gecko: {
+        id: FIREFOX_GECKO_ID,
+        strict_min_version: FIREFOX_MIN_VERSION,
+        data_collection_permissions: {
+          required: ['none']
+        }
+      }
+    };
+  }
+
+  return manifest;
 }
+
+// --- Build ------------------------------------------------------------------
+
+function copyRecursive(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const src = path.join(from, entry.name);
+    const dest = path.join(to, entry.name);
+    if (entry.isDirectory()) {
+      copyRecursive(src, dest);
+    } else {
+      fs.copyFileSync(src, dest);
+    }
+  }
+}
+
+// --- Minimal ZIP writer (pure Node) -------------------------------------------
+// Compress-Archive writes backslash entry names that break the AMO validator
+// and Linux unzippers, so the archive is produced by hand: deflate-compressed
+// entries, forward-slash names, standard local headers + central directory.
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function dosDateTime(date) {
+  const time = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
+  const day = ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+  return { time, day };
+}
+
+function listFiles(dir, base = '') {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = path.join(dir, entry.name);
+    const rel = base ? `${base}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      files.push(...listFiles(full, rel));
+    } else {
+      files.push({ name: rel, data: fs.readFileSync(full) });
+    }
+  }
+  return files;
+}
+
+function buildZip(files) {
+  const { time, day } = dosDateTime(new Date());
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const file of files) {
+    const nameBuf = Buffer.from(file.name, 'utf8');
+    const crc = crc32(file.data);
+    const deflated = zlib.deflateRawSync(file.data, { level: 9 });
+    // Store uncompressed when deflate does not help (tiny or already-compressed files).
+    const useDeflate = deflated.length < file.data.length;
+    const payload = useDeflate ? deflated : file.data;
+    const method = useDeflate ? 8 : 0;
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);                    // version needed
+    local.writeUInt16LE(0x0800, 6);                // flags: UTF-8 names
+    local.writeUInt16LE(method, 8);
+    local.writeUInt16LE(time, 10);
+    local.writeUInt16LE(day, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(payload.length, 18);
+    local.writeUInt32LE(file.data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);                    // extra length
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);                  // version made by
+    central.writeUInt16LE(20, 6);                  // version needed
+    central.writeUInt16LE(0x0800, 8);              // flags: UTF-8 names
+    central.writeUInt16LE(method, 10);
+    central.writeUInt16LE(time, 12);
+    central.writeUInt16LE(day, 14);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(payload.length, 20);
+    central.writeUInt32LE(file.data.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    // extra/comment/disk/attrs all zero
+    central.writeUInt32LE(offset, 42);             // local header offset
+
+    localParts.push(local, nameBuf, payload);
+    centralParts.push(central, nameBuf);
+    offset += local.length + nameBuf.length + payload.length;
+  }
+
+  const centralDir = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralDir.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+
+  return Buffer.concat([...localParts, centralDir, eocd]);
+}
+
+function zipDist(target, version) {
+  const distDir = path.join(DIST, target);
+  const zipPath = path.join(DIST, `metagroove-${target}-v${version}.zip`);
+  const files = listFiles(distDir);
+  fs.writeFileSync(zipPath, buildZip(files));
+  log(`zip   -> ${path.relative(ROOT, zipPath)} (${files.length} entries)`);
+}
+
+function build(name, baseManifest) {
+  const [target, variant] = name.split('-');
+  const playback = variant === 'playback';
+  const out = path.join(DIST, name);
+  fs.rmSync(out, { recursive: true, force: true });
+
+  copyRecursive(SRC, out);
+  for (const rel of BUILD_EXCLUDE) fs.rmSync(path.join(out, rel), { force: true });
+  if (!playback) removePlayback(out);
+
+  // Replace the base manifest with the target-specific one.
+  const manifest = manifestFor(target, baseManifest, playback);
+  fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+
+  log(`build -> dist/${name} (${target === 'firefox' ? 'MV3 event page' : 'MV3 service worker'})`);
+  zipDist(name, baseManifest.version);
+}
+
+function removePlayback(out) {
+  for (const rel of [PLAYBACK_PAGE_SCRIPT, PLAYBACK_CONFIG_SCRIPT]) fs.rmSync(path.join(out, rel), { force: true });
+  for (const locale of fs.readdirSync(path.join(out, '_locales'))) {
+    const file = path.join(out, '_locales', locale, 'messages.json');
+    const messages = Object.entries(readJSON(file)).filter(([key]) => !PLAYBACK_TEXTS.test(key));
+    fs.writeFileSync(file, JSON.stringify(Object.fromEntries(messages), null, 2) + '\n');
+  }
+}
+
+// --- Main -------------------------------------------------------------------
+
+const arg = process.argv[2] || 'all';
+if (arg === 'styles') writeStyles();
+const baseManifest = validate();
+
+if (arg === 'validate' || arg === 'styles') process.exit(0);
+
+const targets = arg === 'all' ? ['chrome', 'firefox'] : [arg];
+for (const target of targets) {
+  if (!/^(chrome|firefox)(-playback)?$/.test(target)) fail(`unknown target "${target}"`);
+  build(target, baseManifest);
+}
+
+log('done');

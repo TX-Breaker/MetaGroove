@@ -1,0 +1,49 @@
+/* "Show hidden": the platform's own cards, so these rules live in the page
+   (one <style>, only while reveal is on). Children are dimmed instead of the
+   card itself so the reason label stays fully readable. The label is a small
+   vermilion strip, the ink MetaGroove keeps for what it hid; its text is
+   data-mg-detail, already localized by the filter engine.
+   Compiled into content/ui-styles.js as MG.uiRevealCss. */
+
+html[data-mg-reveal] [data-mg-hidden] {
+  position: relative !important;
+  outline: 1px dashed rgba(200, 54, 27, 0.6);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+html[data-mg-reveal] [data-mg-hidden] > * {
+  opacity: 0.4;
+  transition: opacity 120ms;
+}
+
+html[data-mg-reveal] [data-mg-hidden]:hover > * {
+  opacity: 0.85;
+}
+
+html[data-mg-reveal] [data-mg-hidden]::before {
+  content: attr(data-mg-detail);
+  position: absolute;
+  z-index: 3;
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c8361b;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  font: 650 12px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+html[data-mg-reveal] [data-mg-hidden]:not([data-mg-detail])::before {
+  content: "MetaGroove";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-mg-reveal] [data-mg-hidden] > * { transition: none; }
+}

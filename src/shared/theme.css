@@ -1,0 +1,627 @@
+/* MetaGroove design system — the listening card (3.1).
+   Warm paper, soft rounded cards, one system face, and one honest picture of
+   the page: the year strip. Cobalt marks what the user chose (the range, "on",
+   the primary action); vermilion marks what MetaGroove hid and nothing else.
+   Shared by the popup, options, guide and welcome pages, and (copied into a
+   Shadow DOM) by the UI drawn inside YouTube, YouTube Music and SoundCloud.
+
+   Theme: light on bare :root; dark via prefers-color-scheme (auto) unless the
+   user picked light, and via [data-theme="dark"] when picked explicitly.
+   Pages set data-theme through shared/theme.js; in-page hosts always set it.
+
+   Tokens
+     Band     --mg-band (#2141B5, the printed cobalt; the same in both themes),
+              --mg-band-deep, --mg-on-band, --mg-on-band-dim
+     Accent   --mg-brand (interactive: switches, selection, links), -strong,
+              -soft (tinted surface), -text (AA on surface and soft),
+              --mg-on-brand (text on a brand fill)
+     Cut      --mg-cut (vermilion: hidden by MetaGroove, nothing else),
+              --mg-cut-text, --mg-cut-soft, --mg-on-cut
+     Ground   --mg-bg (paper), --mg-surface, --mg-card (cards), --mg-surface-2, --mg-sunken,
+              --mg-text, --mg-text-muted (AA), --mg-border, --mg-border-strong,
+              --mg-focus, --mg-{success|warning|danger|info} + -bg
+     Space    --mg-s1..s8 = 4 8 12 16 20 24 32 40
+     Radius   --mg-r-sm 6, --mg-r 8, --mg-r-lg 12, --mg-r-card 12, --mg-r-pill
+     Type     --mg-font (system UI, every text; figures use tabular numerals),
+              --mg-font-strip (alias of --mg-font since 3.1), --mg-font-mono,
+              --mg-fs-xs 11 … --mg-fs-xxl 26
+     Elevation --mg-shadow-1 (resting), --mg-shadow-card (cards), --mg-shadow-2 (floating)
+     Motion   --mg-dur-fast 120ms, --mg-dur 200ms, --mg-dur-roll 320ms (counts),
+              --mg-dur-morph 240ms (view transitions), --mg-ease (exponential
+              out); all 0 with prefers-reduced-motion
+
+   Build: scripts/build.js copies everything between the @inpage markers into
+   src/content/ui-styles.js (with :root rewritten to :host) for the Shadow DOM.
+   Edit here, then run `node scripts/build.js styles`; validate fails if the
+   generated file is stale. */
+
+/* @inpage:start */
+:root {
+  --mg-band: #2141b5;
+  --mg-band-deep: #172f88;
+  --mg-on-band: #ffffff;
+  --mg-on-band-dim: #c9d2f2;
+
+  --mg-brand: #2141b5;
+  --mg-brand-strong: #172f88;
+  --mg-brand-soft: #e6e9f5;
+  --mg-brand-text: #1d3aa6;
+  --mg-on-brand: #ffffff;
+
+  --mg-cut: #c8361b;
+  --mg-cut-text: #ad2d15;
+  --mg-cut-soft: #f8e2d9;
+  --mg-on-cut: #ffffff;
+
+  --mg-bg: #f3eee6;
+  --mg-surface: #fbf8f3;
+  --mg-surface-2: #f6f1e9;
+  --mg-sunken: #ece5da;
+  --mg-text: #231e19;
+  --mg-text-muted: #6e655c;
+  --mg-border: #e2d9cc;
+  --mg-border-strong: #857a6e;
+  --mg-focus: #2141b5;
+
+  --mg-success: #1b7140;
+  --mg-success-bg: #e3eedf;
+  --mg-warning: #7f4d08;
+  --mg-warning-bg: #f6ead3;
+  --mg-danger: #a1222b;
+  --mg-danger-bg: #f6e0dc;
+  --mg-info: #1d3aa6;
+  --mg-info-bg: #e6e9f5;
+
+  --mg-shadow-1: 0 1px 2px rgba(30, 24, 18, 0.08);
+  --mg-shadow-2: 0 12px 32px -8px rgba(30, 24, 18, 0.26), 0 2px 6px rgba(30, 24, 18, 0.08);
+  --mg-card: #fffdf9;
+  --mg-shadow-card: 0 1px 2px rgba(30, 24, 18, 0.06), 0 4px 16px rgba(30, 24, 18, 0.07);
+
+  --mg-s1: 4px; --mg-s2: 8px; --mg-s3: 12px; --mg-s4: 16px;
+  --mg-s5: 20px; --mg-s6: 24px; --mg-s7: 32px; --mg-s8: 40px;
+  --mg-r-sm: 6px; --mg-r: 8px; --mg-r-lg: 12px; --mg-r-card: 12px; --mg-r-pill: 999px;
+
+  --mg-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* The condensed DIN face of 3.0 is retired: one system face everywhere. */
+  --mg-font-strip: var(--mg-font);
+  --mg-font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+  --mg-fs-xs: 11px; --mg-fs-sm: 12px; --mg-fs-base: 13px; --mg-fs-md: 14px;
+  --mg-fs-lg: 16px; --mg-fs-xl: 21px; --mg-fs-xxl: 26px;
+
+  --mg-dur-fast: 120ms;
+  --mg-dur: 200ms;
+  --mg-dur-roll: 320ms;
+  --mg-dur-morph: 240ms;
+  --mg-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --mg-brand: #4a69e2;
+    --mg-brand-strong: #3d5bd2;
+    --mg-brand-soft: #262b45;
+    --mg-brand-text: #aebdff;
+    --mg-on-brand: #ffffff;
+    --mg-cut: #ff6a4d;
+    --mg-cut-text: #ff8d75;
+    --mg-cut-soft: #3b1d15;
+    --mg-on-cut: #1c0803;
+    --mg-bg: #1a1714;
+    --mg-surface: #24201c;
+    --mg-surface-2: #2b2621;
+    --mg-sunken: #141210;
+    --mg-text: #f1ebe3;
+    --mg-text-muted: #b3a99e;
+    --mg-border: #3a332c;
+    --mg-border-strong: #7f7569;
+    --mg-focus: #aebdff;
+    --mg-success: #5fcb8a;
+    --mg-success-bg: #1b2a1e;
+    --mg-warning: #eeb453;
+    --mg-warning-bg: #33270f;
+    --mg-danger: #f28d91;
+    --mg-danger-bg: #3a1c1c;
+    --mg-info: #aebdff;
+    --mg-info-bg: #262b45;
+    --mg-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --mg-shadow-2: 0 14px 34px -8px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
+    --mg-card: #2a2520;
+    --mg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.35);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --mg-brand: #4a69e2;
+  --mg-brand-strong: #3d5bd2;
+  --mg-brand-soft: #262b45;
+  --mg-brand-text: #aebdff;
+  --mg-on-brand: #ffffff;
+  --mg-cut: #ff6a4d;
+  --mg-cut-text: #ff8d75;
+  --mg-cut-soft: #3b1d15;
+  --mg-on-cut: #1c0803;
+  --mg-bg: #1a1714;
+  --mg-surface: #24201c;
+  --mg-surface-2: #2b2621;
+  --mg-sunken: #141210;
+  --mg-text: #f1ebe3;
+  --mg-text-muted: #b3a99e;
+  --mg-border: #3a332c;
+  --mg-border-strong: #7f7569;
+  --mg-focus: #aebdff;
+  --mg-success: #5fcb8a;
+  --mg-success-bg: #1b2a1e;
+  --mg-warning: #eeb453;
+  --mg-warning-bg: #33270f;
+  --mg-danger: #f28d91;
+  --mg-danger-bg: #3a1c1c;
+  --mg-info: #aebdff;
+  --mg-info-bg: #262b45;
+  --mg-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --mg-shadow-2: 0 14px 34px -8px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --mg-card: #2a2520;
+  --mg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --mg-dur-fast: 0ms; --mg-dur: 0ms; --mg-dur-roll: 0ms; --mg-dur-morph: 0ms; }
+}
+
+[hidden] { display: none !important; }
+
+.mg-ic {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mg-num { font-variant-numeric: tabular-nums; }
+.mg-sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* The strip face: condensed DIN for figures, headings and the wordmark. */
+.mg-strip-type {
+  font-family: var(--mg-font-strip);
+  font-stretch: semi-condensed;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* The band: a year range (or a count) in reversed numerals on solid cobalt,
+   the centre band of a jukebox title strip. */
+.mg-band {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 7px;
+  border-radius: var(--mg-r-sm);
+  background: var(--mg-band); color: var(--mg-on-band);
+  font: 600 14px/1 var(--mg-font-strip);
+  font-stretch: semi-condensed;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mg-band--lg { height: 30px; padding: 0 10px; font-size: var(--mg-fs-xl); }
+.mg-band--off { background: var(--mg-sunken); color: var(--mg-text-muted); box-shadow: inset 0 0 0 1px var(--mg-border); }
+
+/* The printed double rule of 3.0 is retired: cards and space group things. */
+.mg-rule { display: none; }
+
+/* Kept and hidden as two hard halves of one bar. */
+.mg-split { display: flex; height: 6px; border-radius: var(--mg-r-sm); overflow: hidden; background: var(--mg-sunken); }
+.mg-split > i { display: block; height: 100%; }
+.mg-split__kept { background: var(--mg-brand); }
+.mg-split__cut { background: var(--mg-cut); }
+.mg-split > i + i { margin-left: 2px; }
+
+/* === Buttons === */
+
+.mg-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border-radius: var(--mg-r); border: 1px solid var(--mg-border-strong);
+  background: var(--mg-surface); color: var(--mg-text);
+  font: 600 var(--mg-fs-base)/1 var(--mg-font);
+  white-space: nowrap; cursor: pointer; text-decoration: none;
+  transition: background var(--mg-dur-fast), border-color var(--mg-dur-fast), transform var(--mg-dur-fast) var(--mg-ease);
+}
+.mg-btn:hover { background: var(--mg-sunken); }
+.mg-btn:active:not(:disabled) { transform: translateY(1px); }
+.mg-btn:disabled { opacity: 0.5; cursor: default; }
+.mg-btn--primary { background: var(--mg-brand); border-color: var(--mg-brand); color: var(--mg-on-brand); }
+.mg-btn--primary:hover { background: var(--mg-brand-strong); border-color: var(--mg-brand-strong); }
+.mg-btn--ghost { background: transparent; border-color: transparent; color: var(--mg-brand-text); padding: 0 8px; }
+.mg-btn--ghost:hover { background: var(--mg-brand-soft); }
+.mg-btn--danger { color: var(--mg-danger); }
+.mg-btn--danger:hover { background: var(--mg-danger-bg); }
+.mg-btn--sm { height: 26px; padding: 0 9px; font-size: var(--mg-fs-sm); }
+.mg-btn--block { width: 100%; }
+
+.mg-icon-btn {
+  width: 30px; height: 30px; display: grid; place-items: center;
+  border-radius: var(--mg-r); border: 0; background: transparent; color: var(--mg-text-muted);
+  cursor: pointer;
+}
+.mg-icon-btn:hover { background: var(--mg-sunken); color: var(--mg-text); }
+
+:focus-visible { outline: 2px solid var(--mg-focus); outline-offset: 2px; }
+
+/* === Switch (button role="switch") === */
+
+.mg-switch {
+  position: relative; flex: none;
+  width: 34px; height: 20px; padding: 0;
+  border-radius: var(--mg-r-pill); border: 0;
+  background: var(--mg-border-strong); cursor: pointer;
+  transition: background var(--mg-dur);
+}
+.mg-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: transform var(--mg-dur) var(--mg-ease);
+}
+.mg-switch[aria-checked='true'] { background: var(--mg-brand); }
+.mg-switch[aria-checked='true']::after { transform: translateX(14px); }
+.mg-switch:disabled { opacity: 0.5; cursor: default; }
+
+/* === Segmented control (role="radiogroup") === */
+
+.mg-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--mg-r); background: var(--mg-sunken); }
+.mg-seg [role='radio'] {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; padding: 0 12px; border: 0; border-radius: var(--mg-r-sm);
+  background: transparent; color: var(--mg-text-muted);
+  font: 600 var(--mg-fs-sm)/1 var(--mg-font); cursor: pointer; white-space: nowrap;
+}
+.mg-seg [role='radio']:hover { color: var(--mg-text); }
+.mg-seg [role='radio'][aria-checked='true'] { background: var(--mg-surface); color: var(--mg-text); box-shadow: var(--mg-shadow-1); }
+.mg-seg--full { display: flex; }
+.mg-seg--full [role='radio'] { flex: 1; }
+
+/* === Notes (one message, one optional action) === */
+
+.mg-banner {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 8px;
+  padding: 10px 12px; border-radius: var(--mg-r);
+  font-size: var(--mg-fs-sm); line-height: 1.45;
+}
+.mg-banner > .mg-ic { margin-top: 1px; }
+.mg-banner p { margin: 0; }
+.mg-banner b { font-weight: 700; }
+.mg-banner__actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.mg-banner__actions .mg-btn { height: 26px; font-size: var(--mg-fs-sm); background: transparent; border-color: currentColor; color: inherit; }
+.mg-banner__actions .mg-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.mg-banner--warn { background: var(--mg-warning-bg); color: var(--mg-warning); }
+.mg-banner--info { background: var(--mg-info-bg); color: var(--mg-info); }
+.mg-banner--brand { background: var(--mg-brand-soft); color: var(--mg-brand-text); }
+.mg-banner--danger { background: var(--mg-danger-bg); color: var(--mg-danger); }
+.mg-banner--success { background: var(--mg-success-bg); color: var(--mg-success); }
+
+/* === Progress === */
+
+.mg-progress { height: 4px; border-radius: var(--mg-r-sm); background: var(--mg-sunken); overflow: hidden; }
+.mg-progress > i { display: block; height: 100%; width: 40%; border-radius: inherit; background: var(--mg-brand); }
+/* Work in progress: the whole bar glows like a selection lamp, it does not travel. */
+.mg-progress--indeterminate > i { width: 100%; animation: mg-lamp 1.2s ease-in-out infinite alternate; }
+@keyframes mg-lamp { from { opacity: 0.25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .mg-progress--indeterminate > i { animation: none; opacity: 0.6; }
+}
+
+/* === Toast === */
+
+.mg-toast {
+  position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 50;
+  display: flex; align-items: center; gap: 10px;
+  max-width: 480px; margin: 0 auto;
+  padding: 10px 12px; border-radius: var(--mg-r);
+  background: var(--mg-text); color: var(--mg-surface);
+  font-size: var(--mg-fs-base); box-shadow: var(--mg-shadow-2);
+  opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity var(--mg-dur), transform var(--mg-dur) var(--mg-ease);
+}
+.mg-toast.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.mg-toast--error { background: var(--mg-danger); color: #fff; }
+.mg-toast button {
+  margin-left: auto; padding: 0; border: 0; background: none; color: inherit;
+  font: 700 var(--mg-fs-base) var(--mg-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+/* === Menu === */
+
+.mg-menu {
+  position: absolute; z-index: 40; min-width: 220px; max-width: 300px;
+  display: grid; gap: 1px; padding: 5px;
+  border: 1px solid var(--mg-border); border-radius: var(--mg-r-lg);
+  background: var(--mg-surface); box-shadow: var(--mg-shadow-2);
+}
+.mg-menu__item {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 8px 9px; border: 0; border-radius: var(--mg-r);
+  background: none; color: var(--mg-text); text-align: left;
+  font: 500 var(--mg-fs-base)/1.3 var(--mg-font); cursor: pointer;
+}
+.mg-menu__item .mg-ic { color: var(--mg-text-muted); }
+.mg-menu__item:hover, .mg-menu__item:focus-visible { background: var(--mg-sunken); outline: none; }
+.mg-menu__item[aria-checked='true'] { color: var(--mg-brand-text); font-weight: 650; }
+.mg-menu__item[aria-checked='true'] .mg-ic { color: var(--mg-brand-text); }
+.mg-menu__hint { margin-left: auto; padding-left: 12px; color: var(--mg-text-muted); font-size: var(--mg-fs-xs); }
+.mg-menu__sep { height: 1px; margin: 4px 2px; background: var(--mg-border); }
+.mg-menu__label { padding: 7px 9px 3px; font: 600 var(--mg-fs-sm)/1.2 var(--mg-font-strip); font-stretch: semi-condensed; color: var(--mg-text-muted); }
+
+/* === Small pieces === */
+
+.mg-kbd {
+  display: inline-block; padding: 2px 6px;
+  border: 1px solid var(--mg-border-strong); border-bottom-width: 2px; border-radius: var(--mg-r-sm);
+  background: var(--mg-surface-2); color: var(--mg-text);
+  font: 600 var(--mg-fs-xs)/1.4 var(--mg-font-mono); white-space: nowrap;
+}
+.mg-tag {
+  display: inline-block; padding: 2px 6px; border-radius: var(--mg-r-sm);
+  background: var(--mg-warning-bg); color: var(--mg-warning);
+  font: 600 var(--mg-fs-xs)/1.3 var(--mg-font); white-space: nowrap;
+}
+.mg-chip {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%;
+  height: 24px; padding: 0 2px 0 8px; border-radius: var(--mg-r-sm);
+  background: var(--mg-brand-soft); color: var(--mg-brand-text);
+  font: 600 var(--mg-fs-sm)/1 var(--mg-font);
+}
+.mg-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-chip button {
+  display: grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: var(--mg-r-sm); background: transparent; color: inherit; cursor: pointer;
+}
+.mg-chip button:hover { background: color-mix(in srgb, var(--mg-brand) 20%, transparent); }
+.mg-chip--static { padding: 0 8px; }
+/* === 3.1: cards, the year strip, why hidden, deltas === */
+
+.mg-card {
+  background: var(--mg-card);
+  border-radius: var(--mg-r-card);
+  box-shadow: var(--mg-shadow-card);
+  padding: 14px 16px;
+}
+.mg-card__title {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--mg-s2);
+  margin: 0 0 var(--mg-s2);
+  font: 650 var(--mg-fs-md)/1.3 var(--mg-font);
+  color: var(--mg-text);
+}
+.mg-card__title small { font-weight: 500; font-size: var(--mg-fs-sm); color: var(--mg-text-muted); }
+
+/* The range pill: the user's years, on cobalt. */
+.mg-range {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 2px 14px;
+  border: 0; border-radius: var(--mg-r-pill);
+  background: var(--mg-brand); color: var(--mg-on-brand);
+  font: 700 21px/1 var(--mg-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; cursor: pointer;
+  transition: background var(--mg-dur-fast), transform var(--mg-dur-fast) var(--mg-ease);
+}
+.mg-range:hover { background: var(--mg-brand-strong); }
+.mg-range:active { transform: translateY(1px); }
+.mg-range--off { background: var(--mg-sunken); color: var(--mg-text-muted); }
+.mg-range .mg-ic { opacity: 0.8; }
+
+/* The year strip: one column per upload year, kept (cobalt) under hidden
+   (vermilion), the chosen years lit behind. */
+.mg-strip { position: relative; outline: none; border-radius: var(--mg-r); }
+.mg-strip:focus-visible { box-shadow: 0 0 0 2px var(--mg-focus); }
+.mg-strip__row { display: flex; align-items: stretch; gap: 10px; }
+.mg-strip__plot { position: relative; flex: 1; height: 56px; }
+.mg-strip--compact .mg-strip__plot { height: 34px; }
+.mg-strip__band {
+  position: absolute; top: -4px; bottom: 0;
+  background: var(--mg-brand-soft); border-radius: var(--mg-r-sm);
+}
+.mg-strip__cols { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 100%; }
+.mg-strip__col {
+  position: relative; flex: 1 1 0; min-width: 4px; height: 100%;
+  display: flex; flex-direction: column-reverse; justify-content: flex-start;
+}
+.mg-strip__col::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: var(--mg-border); border-radius: 1px;
+}
+.mg-strip__col > i {
+  display: block; width: 100%; flex: none;
+  transition: height var(--mg-dur-roll) var(--mg-ease);
+}
+.mg-strip__kept { background: var(--mg-brand); border-radius: 0 0 2px 2px; }
+.mg-strip__cut { background: var(--mg-cut); border-radius: 2px 2px 0 0; }
+.mg-strip__col.is-approx > i:last-child:not([style*="height: 0"]),
+.mg-strip__col.is-approx .mg-strip__kept {
+  background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgba(255, 255, 255, 0.35) 3px 5px);
+}
+.mg-strip__col.is-focus > i { filter: brightness(1.15); }
+.mg-strip__col.is-focus::after {
+  content: ''; position: absolute; inset: -3px -1px; border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--mg-focus);
+}
+.mg-strip.is-entering .mg-strip__col > i { height: 0 !important; }
+.mg-strip__nodate { display: flex; justify-content: center; width: 56px; flex: none; }
+.mg-strip__nodate .mg-strip__col { flex: none; width: 14px; }
+.mg-strip__axis {
+  position: relative; display: flex; gap: 10px; height: 16px; margin-top: 4px;
+  font: 600 var(--mg-fs-xs)/16px var(--mg-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--mg-text-muted);
+}
+.mg-strip__ticks { position: relative; flex: 1; }
+.mg-strip__tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.mg-strip__tick.is-first { transform: translateX(-12%); }
+.mg-strip__tick.is-last { transform: translateX(-88%); }
+.mg-strip__nodatelabel { flex: none; width: 56px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The caption (hovered or focused year) takes the axis line's place, so the
+   strip never changes height. */
+.mg-strip__caption {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 16px; margin: 0;
+  font: 600 var(--mg-fs-xs)/16px var(--mg-font); color: var(--mg-text);
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none;
+}
+.mg-strip__caption:empty { display: none; }
+.mg-strip.is-captioned .mg-strip__axis { visibility: hidden; }
+
+/* Why hidden: one row per rule, count and a proportional bar. */
+.mg-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mg-why__row {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px;
+  font-size: var(--mg-fs-base); color: var(--mg-text);
+}
+.mg-why__count { font-weight: 700; color: var(--mg-cut-text); }
+.mg-why__bar {
+  grid-column: 1 / -1; display: block; height: 5px;
+  background: var(--mg-sunken); border-radius: var(--mg-r-pill); overflow: hidden;
+}
+.mg-why__bar > b {
+  display: block; height: 100%; background: var(--mg-cut); border-radius: var(--mg-r-pill);
+  transition: width var(--mg-dur-roll) var(--mg-ease);
+}
+
+/* "+8" / "−3" beside the control that changed the count. */
+.mg-delta {
+  display: inline-flex; align-items: center; height: 20px; margin-left: 6px; padding: 0 7px;
+  border-radius: var(--mg-r-pill);
+  font: 700 var(--mg-fs-sm)/1 var(--mg-font);
+  font-variant-numeric: tabular-nums;
+  animation: mg-delta-in var(--mg-dur) var(--mg-ease);
+}
+.mg-delta--cut { background: var(--mg-cut-soft); color: var(--mg-cut-text); }
+.mg-delta--kept { background: var(--mg-brand-soft); color: var(--mg-brand-text); }
+@keyframes mg-delta-in { from { opacity: 0; transform: translateY(3px) scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .mg-delta { animation: none; } }
+
+/* @inpage:end */
+
+/* === Page-only base === */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font: var(--mg-fs-base)/1.45 var(--mg-font);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--mg-brand-text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+h1, h2, h3, h4 { text-wrap: balance; }
+::selection { background: var(--mg-band); color: var(--mg-on-band); }
+input, textarea { caret-color: var(--mg-brand); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--mg-border-strong); border-radius: var(--mg-r-pill); border: 3px solid var(--mg-bg); }
+
+/* === Form controls (pages only) === */
+
+.mg-input, .mg-select {
+  height: 32px; padding: 0 10px;
+  border: 1px solid var(--mg-border-strong); border-radius: var(--mg-r);
+  background: var(--mg-surface); color: var(--mg-text);
+  font-size: var(--mg-fs-base);
+}
+.mg-input::placeholder { color: var(--mg-text-muted); opacity: 1; }
+.mg-input:focus-visible, .mg-select:focus-visible { outline: 2px solid var(--mg-focus); outline-offset: 1px; }
+.mg-input[aria-invalid='true'] { border-color: var(--mg-danger); }
+.mg-field-error { margin: 0; color: var(--mg-danger); font-size: var(--mg-fs-sm); }
+
+.mg-check { display: flex; align-items: center; gap: 8px; font-size: var(--mg-fs-base); cursor: pointer; }
+.mg-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--mg-brand); }
+
+.mg-hint { margin: 0; color: var(--mg-text-muted); font-size: var(--mg-fs-sm); }
+
+.mg-saved {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--mg-success); font-size: var(--mg-fs-sm); font-weight: 600;
+  opacity: 0; transition: opacity var(--mg-dur);
+}
+.mg-saved.is-shown { opacity: 1; }
+.mg-saved.is-error { color: var(--mg-danger); }
+
+/* Chip input */
+.mg-chips {
+  display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 5px;
+  border: 1px solid var(--mg-border-strong); border-radius: var(--mg-r);
+  background: var(--mg-surface); cursor: text;
+}
+.mg-chips:focus-within { outline: 2px solid var(--mg-focus); outline-offset: 1px; }
+.mg-chips input {
+  flex: 1; min-width: 100px; height: 24px; padding: 0 3px;
+  border: 0; outline: 0; background: transparent; font-size: var(--mg-fs-base);
+}
+.mg-chips input::placeholder { color: var(--mg-text-muted); opacity: 1; }
+
+/* Two-thumb range on one track */
+.mg-range2 { position: relative; height: 28px; }
+.mg-range2__track, .mg-range2__fill { position: absolute; top: 12px; height: 4px; border-radius: var(--mg-r-sm); }
+.mg-range2__track { left: 8px; right: 8px; background: var(--mg-sunken); box-shadow: inset 0 0 0 1px var(--mg-border); }
+.mg-range2__fill { background: var(--mg-brand); }
+.mg-range2 input {
+  position: absolute; inset: 0; width: 100%; margin: 0;
+  background: none; pointer-events: none; -webkit-appearance: none; appearance: none;
+}
+.mg-range2 input::-webkit-slider-runnable-track { background: none; }
+.mg-range2 input::-webkit-slider-thumb {
+  -webkit-appearance: none; pointer-events: auto; width: 12px; height: 20px;
+  border-radius: var(--mg-r-sm); border: 2px solid var(--mg-brand); background: var(--mg-surface); cursor: pointer;
+}
+.mg-range2 input::-moz-range-track { background: none; }
+.mg-range2 input::-moz-range-thumb {
+  pointer-events: auto; width: 8px; height: 16px;
+  border-radius: var(--mg-r-sm); border: 2px solid var(--mg-brand); background: var(--mg-surface); cursor: pointer;
+}
+.mg-range2 input:focus-visible { outline: none; }
+.mg-range2 input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--mg-focus); outline-offset: 2px; }
+.mg-range2 input:focus-visible::-moz-range-thumb { outline: 2px solid var(--mg-focus); outline-offset: 2px; }
+
+/* Quick picks (toggle buttons), set in the strip face */
+.mg-quick { display: flex; flex-wrap: wrap; gap: 5px; }
+.mg-quick button {
+  height: 26px; padding: 0 9px; border-radius: var(--mg-r-sm);
+  border: 1px solid var(--mg-border-strong); background: var(--mg-surface);
+  font: 600 var(--mg-fs-md)/1 var(--mg-font-strip); font-stretch: semi-condensed; font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.mg-quick button:hover { border-color: var(--mg-brand); color: var(--mg-brand-text); }
+.mg-quick button[aria-pressed='true'] { border-color: var(--mg-band); background: var(--mg-band); color: var(--mg-on-band); }
+
+/* Radio rows (role="radiogroup" of role="radio") */
+.mg-radios { display: grid; gap: 4px; }
+.mg-radio {
+  display: grid; grid-template-columns: 16px 1fr; gap: 2px 9px;
+  padding: 8px 8px; border-radius: var(--mg-r); cursor: pointer;
+}
+.mg-radio:hover { background: var(--mg-sunken); }
+.mg-radio[aria-checked='true'] { background: var(--mg-brand-soft); }
+.mg-radio__mark { display: grid; place-items: center; width: 16px; height: 16px; margin-top: 1px; border: 2px solid var(--mg-border-strong); border-radius: 50%; }
+.mg-radio[aria-checked='true'] .mg-radio__mark { border-color: var(--mg-brand); }
+.mg-radio[aria-checked='true'] .mg-radio__mark::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mg-brand); }
+.mg-radio__title { font-size: var(--mg-fs-base); font-weight: 600; }
+.mg-radio__desc { grid-column: 2; font-size: var(--mg-fs-sm); color: var(--mg-text-muted); }
+
+
+/* Empty state */
+.mg-empty { display: grid; justify-items: start; gap: 12px; padding: 22px 16px; }
+.mg-empty h2 { margin: 0; font: 600 var(--mg-fs-xl)/1.15 var(--mg-font-strip); font-stretch: semi-condensed; }
+.mg-empty p { margin: 0; max-width: 40ch; color: var(--mg-text-muted); font-size: var(--mg-fs-base); }
+
+.mg-logo { display: block; width: 28px; height: 28px; border-radius: var(--mg-r-sm); flex: none; }
+
+/* The wordmark: condensed caps, set like the label on a strip. */
+.mg-wordmark {
+  margin: 0;
+  font: 700 17px/1 var(--mg-font-strip); font-stretch: semi-condensed;
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
