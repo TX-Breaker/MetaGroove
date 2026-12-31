@@ -88,9 +88,10 @@
       duration: () => t('whyDuration'),
       include: () => t('whyInclude'),
       exclude: () => t('whyExclude'),
-      hashtags: () => t('whyHashtags')
+      hashtags: () => t('whyHashtags'),
+      kinds: () => t('whyKinds')
     };
-    const order = ['year', 'yearUnknown', 'duration', 'include', 'exclude', 'hashtags'];
+    const order = ['year', 'yearUnknown', 'duration', 'include', 'exclude', 'hashtags', 'kinds'];
     if (undated) counts.yearUnknown = undated;
     return order
       .filter(rule => counts[rule] > 0)

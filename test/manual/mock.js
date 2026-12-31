@@ -41,9 +41,7 @@
             respond({
               success: true,
               effective: state.global,
-              scope: 'global',
-              global: state.global,
-              override: null,
+              lastFilters: state.global.filters,
               prefs: state.prefs,
               presets: state.presets || []
             });

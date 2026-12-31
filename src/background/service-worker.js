@@ -21,7 +21,8 @@ if (typeof importScripts === 'function') {
     '../shared/schema.js',
     '../shared/i18n.js',
     '../shared/innertube.js',
-    './store.js'
+    './store.js',
+    './watched.js'
   );
 }
 
@@ -225,7 +226,10 @@ function updateBadge(tabId, hiddenCount) {
 
 // === Message handlers ===
 
+// A page speaks for its own tab; MetaGroove's pages name the one they mean,
+// also when they are open in a tab themselves.
 function senderTabId(message, sender) {
+  if (message.tabId && fromOwnPage(sender)) return message.tabId;
   return sender.tab?.id || message.tabId || null;
 }
 
@@ -242,21 +246,19 @@ const own = (handler) => (message, sender) =>
 const handlers = {
   // --- Contract §5.2 ---
 
-  [MSG.STATE_GET](message, sender) {
-    return MG.store.describe(senderTabId(message, sender));
+  // Pages say whether a link led to them (openedFromLink); the popup does not.
+  async [MSG.STATE_GET](message, sender) {
+    const tabId = senderTabId(message, sender);
+    if (sender.tab && typeof message.openedFromLink === 'boolean') await MG.store.confirmChild(tabId, message.openedFromLink);
+    return MG.store.describe(tabId);
   },
 
   [MSG.FILTERS_SET](message, sender) {
     return MG.store.setFilters({
       tabId: senderTabId(message, sender),
-      scope: message.scope || 'global',
       filters: message.filters,
       enabled: typeof message.enabled === 'boolean' ? message.enabled : null
     });
-  },
-
-  [MSG.SCOPE_SET](message, sender) {
-    return MG.store.setScope({ tabId: senderTabId(message, sender), scope: message.scope });
   },
 
   [MSG.PRESET_SAVE]: own((message) => MG.store.presetSave(message)),
@@ -288,11 +290,31 @@ const handlers = {
     return { success: true };
   },
 
-  [MSG.DATA_EXPORT]: own((message) => MG.store.exportData({ includeSecrets: message.includeSecrets === true })),
-  [MSG.DATA_IMPORT]: own((message) => MG.store.importData(message.data)),
+  // A page learns about the videos it shows, never the whole list.
+  [MSG.WATCHED_CHECK]: async (message) => ({ success: true, watched: await MG.watched.check(message.ids) }),
+  [MSG.WATCHED_ADD]: async (message) => {
+    const added = await MG.watched.add(message.ids);
+    return added === null ? { success: false, error: 'storage' } : { success: true, added };
+  },
+  [MSG.WATCHED_STATS]: own(async () => ({ success: true, count: await MG.watched.count() })),
+  [MSG.WATCHED_CLEAR]: own(async () => ({ success: await MG.watched.clear() })),
+
+  [MSG.DATA_EXPORT]: own(async (message) => {
+    const result = await MG.store.exportData({ includeSecrets: message.includeSecrets === true });
+    if (result.success) result.data.watched = await MG.watched.dump();
+    return result;
+  }),
+  [MSG.DATA_IMPORT]: own(async (message) => {
+    const result = await MG.store.importData(message.data);
+    // Watched videos add up: a backup never takes one away.
+    if (result.success && message.data.watched && await MG.watched.add(MG.watched.parse(message.data.watched)) === null) {
+      return { success: false, error: 'storage' };
+    }
+    return result;
+  }),
   [MSG.DATA_RESET]: own(async () => {
     const result = await MG.store.resetAll();
-    if (result.success) await clearDateCache();
+    if (result.success) { await clearDateCache(); await MG.watched.clear(); }
     return result;
   }),
 
@@ -397,14 +419,17 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   MG.store.onTabRemoved(tabId).catch(() => {});
 });
 
-// A tab opened from another tab (e.g. middle-click on a video) inherits the
-// opener's override, so an overridden tab keeps filtering across "open in new
-// tab". Tabs on the global scope already see the same filters everywhere.
+// A link opened in a new tab (e.g. middle-click on a video) carries the
+// filters of the tab it came from. No other tab ever gets them.
 chrome.tabs.onCreated.addListener((tab) => {
   MG.store.onTabCreated(tab).catch(() => {});
 });
 
-// === Keyboard command: toggle filters on the active tab's effective scope ===
+if (chrome.tabs.onReplaced) {
+  chrome.tabs.onReplaced.addListener((newId, oldId) => { MG.store.onTabReplaced(newId, oldId).catch(() => {}); });
+}
+
+// === Keyboard command: filters on or off in the active tab ===
 
 if (chrome.commands && chrome.commands.onCommand) {
   chrome.commands.onCommand.addListener(async (command) => {

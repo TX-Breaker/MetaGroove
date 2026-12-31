@@ -66,7 +66,8 @@ test('migrate: filters are converted to arrays, seconds and null bounds', () => 
     include: { enabled: false, terms: [] },
     exclude: { enabled: true, terms: ['reaction', 'live', 'mix'] },
     alwaysShowChannels: { enabled: false, channels: [] },
-    hashtags: { enabled: false, tags: [], match: 'any' }
+    hashtags: { enabled: false, tags: [], match: 'any' },
+    kinds: { enabled: false, live: true, upcoming: true, mixes: true }
   });
 });
 
@@ -141,7 +142,8 @@ test('migrate: presets become an id/name/filters array', () => {
     include: { enabled: true, terms: ['dub'] },
     exclude: { enabled: false, terms: [] },
     alwaysShowChannels: { enabled: false, channels: [] },
-    hashtags: { enabled: false, tags: [], match: 'any' }
+    hashtags: { enabled: false, tags: [], match: 'any' },
+    kinds: { enabled: false, live: true, upcoming: true, mixes: true }
   });
   assert.ok(state.presets[0].id.length > 0);
 });
@@ -155,7 +157,6 @@ test('migrate: API key moves into secrets, schema and marker are set', () => {
 
 test('migrate: empty storage yields the defaults', () => {
   const state = schema.migrate({}, { now: NOW, openTabIds: [] });
-  assert.strictEqual(state.global.enabled, true);
   eq(state.global.filters, schema.defaultState().global.filters);
   // A fresh install is not a v2 upgrade: no auto-scroll, no migration marker.
   assert.strictEqual(state.prefs.channelScan.defaultMode, 'ask');
@@ -177,17 +178,17 @@ test('migrate: idempotent — an already-v3 snapshot passes through', () => {
   void second;
 });
 
-test('effectiveFilters: override wins, everything else is global', () => {
+test('effectiveFilters: a tab filters with its own entry, every other tab is off', () => {
   const state = schema.normalizeState({
     global: { enabled: true, filters: { year: { enabled: true, min: 2000, max: 2005 } } },
-    tabOverrides: { '7': { enabled: false, filters: { year: { enabled: true, min: 2010, max: 2015 } } } }
+    tabOverrides: { '7': { enabled: true, filters: { year: { enabled: true, min: 2010, max: 2015 } } } }
   });
   eq(schema.effectiveFilters(state, '7'),
-    { enabled: false, filters: state.tabOverrides['7'].filters, scope: 'tab' });
+    { enabled: true, filters: state.tabOverrides['7'].filters });
   eq(schema.effectiveFilters(state, '9'),
-    { enabled: true, filters: state.global.filters, scope: 'global' });
+    { enabled: false, filters: state.global.filters });
   eq(schema.effectiveFilters(state, null), {
-    enabled: true, filters: state.global.filters, scope: 'global'
+    enabled: false, filters: state.global.filters
   });
 });
 
@@ -202,7 +203,8 @@ test('normalizeFilters: hand-edited or partial input cannot corrupt the state', 
     include: { enabled: true, terms: ['not', 'an', 'array'] },
     exclude: { enabled: false, terms: [] },
     alwaysShowChannels: { enabled: false, channels: [] },
-    hashtags: { enabled: false, tags: ['a', 'b'], match: 'any' }
+    hashtags: { enabled: false, tags: ['a', 'b'], match: 'any' },
+    kinds: { enabled: false, live: true, upcoming: true, mixes: true }
   });
 });
 

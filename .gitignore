@@ -19,3 +19,13 @@ docs-internal/
 # Brag render scratch (frames, synth stems)
 brag-output/work/
 brag-output/composition/.hyperframes/
+
+# Local tooling and working notes (never published)
+.claude/
+.superpowers/
+.impeccable/
+.beads/
+.beads*.lock
+docs/superpowers/
+PRODUCT.md
+brag-output/

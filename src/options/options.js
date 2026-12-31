@@ -16,7 +16,7 @@
   const $ = (id) => document.getElementById(id);
   const isFirefox = /firefox/i.test(navigator.userAgent);
 
-  const S = { prefs: null, presets: [], global: null, shortcut: '' };
+  const S = { prefs: null, presets: [], lastFilters: null, shortcut: '' };
 
   const TABS = [
     { id: 'general', icon: 'sliders', label: 'optTabGeneral', render: renderGeneral },
@@ -34,7 +34,7 @@
     if (!r || !r.success) throw new Error('state/get failed');
     S.prefs = r.prefs;
     S.presets = r.presets || [];
-    S.global = r.global;
+    S.lastFilters = r.lastFilters;
   }
 
   async function setPrefs(patch, indicator) {
@@ -182,12 +182,18 @@
     scanSelect.addEventListener('change', () => setPrefs({ channelScan: { defaultMode: scanSelect.value } }, scanIndicator));
 
     p.append(
+      group('optGroupPeriod',
+        prefSwitch({ path: 'searchInYears', title: t('prefSearchInYears'), desc: t('prefSearchInYearsDesc'), iconName: 'search' }),
+        prefSwitch({ path: 'filterSidebar', title: t('prefFilterSidebar'), desc: t('optFilterSidebarDesc'), iconName: 'sliders' }),
+        prefSwitch({ path: 'keepSubscriptions', title: t('optKeepSubscriptions'), desc: t('optKeepSubscriptionsDesc'), iconName: 'calendar' }),
+        prefSwitch({ path: 'cleanup.hideShorts', title: t('optHideShorts'), desc: t('optHideShortsDesc'), iconName: 'youtube' })),
       group('optGroupInPage',
         prefSwitch({ path: 'showYearBadge', title: t('optYearBadge'), desc: t('optYearBadgeDesc'), iconName: 'calendar',
           extra: [h('span', { class: 'op-sample', aria: { hidden: true } }, t('previewYearBadge'), h('b', { text: String(new Date().getFullYear() - 13) }))] }),
+        prefSwitch({ path: 'markWatched', title: t('optMarkWatched'), desc: t('optMarkWatchedDesc'), iconName: 'eye',
+          extra: [h('span', { class: 'op-sample op-sample--watched', aria: { hidden: true } })] }),
         prefSwitch({ path: 'showStatusBadge', title: t('optStatusBadge'), desc: t('optStatusBadgeDesc'), iconName: 'check' }),
-        row({ iconName: 'layers', title: t('optBadgeCorner'), desc: t('optBadgeCornerDesc'), controls: [cornerPreview, corner], indicator: cornerIndicator }),
-        prefSwitch({ path: 'filterSidebar', title: t('prefFilterSidebar'), desc: t('optFilterSidebarDesc'), iconName: 'sliders' })),
+        row({ iconName: 'layers', title: t('optBadgeCorner'), desc: t('optBadgeCornerDesc'), controls: [cornerPreview, corner], indicator: cornerIndicator })),
       group('optGroupSuggestions',
         prefSwitch({ path: 'exploration.enabled', title: t('suggestTitle'), desc: t('optSuggestDesc'), iconName: 'spark' }),
         prefSwitch({ path: 'exploration.panelOpen', title: t('optSuggestOpen'), desc: t('optSuggestOpenDesc'), iconName: 'eye' }),
@@ -196,7 +202,6 @@
         row({ iconName: 'scan', title: t('optScanDefault'), desc: t('optScanDefaultDesc'), controls: [scanSelect], indicator: scanIndicator }),
         prefSwitch({ path: 'autoPickSortOrder', title: t('optSortOrder'), desc: t('optSortOrderDesc'), iconName: 'sort' })),
       group('optGroupCleanup',
-        prefSwitch({ path: 'cleanup.hideShorts', title: t('optHideShorts'), desc: t('optHideShortsDesc'), iconName: 'youtube' }),
         prefSwitch({ path: 'cleanup.hideReposts', title: t('optHideReposts'), desc: t('optHideRepostsDesc'), iconName: 'cloud' }),
         h('p', { class: 'op-note', text: t('optCleanupNote') }))
     );
@@ -276,8 +281,8 @@
     p.append(box, h('div', { class: 'op-actions' },
       h('button', {
         type: 'button', class: 'mg-btn',
-        on: { click: () => savePresetFromShared() }
-      }, icon('plus', 14), t('optPresetFromShared')),
+        on: { click: () => savePresetFromLast() }
+      }, icon('plus', 14), t('optPresetFromLast')),
       h('button', { type: 'button', class: 'mg-btn', on: { click: () => importInput.click() } }, icon('upload', 14), t('optPresetImport')),
       importInput));
     return p;
@@ -292,7 +297,6 @@
           h('p', { class: 'op-preset__name', text: preset.name }),
           h('p', { class: 'op-preset__sum', text: `${format.filtersSummary(preset.filters)}${preset.updatedAt ? ` · ${t('optPresetUpdatedOn', [format.date(preset.updatedAt)])}` : ''}` })),
         h('div', { class: 'op-preset__acts' },
-          actionBtn('uiApply', 'check', () => applyPreset(preset), 'optPresetApplyAria', preset.name),
           actionBtn('optPresetRefresh', 'refresh', () => refreshPreset(preset), 'optPresetRefreshAria', preset.name),
           actionBtn('uiRename', 'edit', () => renameForm(), 'optPresetRenameAria', preset.name),
           actionBtn('uiDuplicate', 'copy', () => duplicatePreset(preset), 'optPresetDuplicateAria', preset.name),
@@ -330,19 +334,9 @@
     }, icon(iconName, 13), t(labelKey));
   }
 
-  async function applyPreset(preset) {
-    const previous = JSON.parse(JSON.stringify(S.global.filters));
-    await MG.sendMessage({ action: MSG.PRESET_APPLY, id: preset.id });
-    await load();
-    toast(t('optPresetAppliedShared', [preset.name]), {
-      actionLabel: t('uiUndo'),
-      onAction: async () => { await MG.sendMessage({ action: MSG.FILTERS_SET, scope: 'global', filters: previous }); await load(); }
-    });
-  }
-
   async function refreshPreset(preset) {
     const previous = JSON.parse(JSON.stringify(preset.filters));
-    await MG.sendMessage({ action: MSG.PRESET_SAVE, id: preset.id, name: preset.name, filters: S.global.filters });
+    await MG.sendMessage({ action: MSG.PRESET_SAVE, id: preset.id, name: preset.name, filters: S.lastFilters });
     await load();
     rerender();
     toast(t('presetUpdated', [preset.name]), {
@@ -371,11 +365,11 @@
     });
   }
 
-  async function savePresetFromShared() {
+  async function savePresetFromLast() {
     let name = t('optPresetNewName');
     let n = 2;
     while (S.presets.some(p => p.name === name)) name = `${t('optPresetNewName')} ${n++}`;
-    await MG.sendMessage({ action: MSG.PRESET_SAVE, name, filters: S.global.filters });
+    await MG.sendMessage({ action: MSG.PRESET_SAVE, name, filters: S.lastFilters });
     await load();
     rerender();
     toast(t('presetSaved', [name]));
@@ -417,6 +411,53 @@
     });
     loadCache();
 
+    // Watched videos
+    const watchedStats = h('div', { class: 'op-stats' });
+    const watchedGroup = h('div', { class: 'op-group', role: 'group', aria: { label: t('optGroupWatched') } },
+      h('h3', { text: t('optGroupWatched') }));
+    const forgetBtn = h('button', { type: 'button', class: 'mg-btn mg-btn--danger' }, icon('trash', 14), t('optWatchedClear'));
+    const historyInput = h('input', { type: 'file', accept: '.json,.html,.htm,application/json,text/html', hidden: true });
+    const historyBtn = h('button', { type: 'button', class: 'mg-btn', on: { click: () => historyInput.click() } }, icon('upload', 14), t('optBackupChoose'));
+    watchedGroup.append(
+      h('div', { class: 'op-row' }, watchedStats),
+      row({ iconName: 'eye', title: t('optWatchedTitle'), desc: t('optWatchedDesc'), controls: [forgetBtn] }),
+      row({ iconName: 'upload', title: t('optWatchedImportTitle'), desc: t('optWatchedImportDesc'), controls: [historyBtn, historyInput] }));
+    let watchedCount = 0;
+    async function loadWatched() {
+      const r = await MG.sendMessage({ action: MSG.WATCHED_STATS });
+      const ok = !!(r && r.success);
+      watchedCount = ok ? r.count : 0;
+      clear(watchedStats).append(ok
+        ? h('div', null, h('b', { text: format.number(watchedCount) }), h('span', { text: t('optWatchedCount') }))
+        : h('span', { text: t('optWatchedUnavailable') }));
+      forgetBtn.disabled = !watchedCount;
+    }
+    forgetBtn.addEventListener('click', () => confirmPanel(watchedGroup, {
+      text: t('optWatchedConfirm', [format.number(watchedCount)]),
+      confirmLabel: t('optWatchedClear'),
+      onConfirm: async () => {
+        const r = await MG.sendMessage({ action: MSG.WATCHED_CLEAR });
+        await loadWatched();
+        toast(r && r.success ? t('optWatchedCleared') : t('uiSaveFailed'), { error: !(r && r.success) });
+      }
+    }));
+    // The history file Google Takeout gives: web page or JSON, both carry
+    // plain watch links, so the ids are read from those alone.
+    historyInput.addEventListener('change', async () => {
+      const file = historyInput.files[0];
+      historyInput.value = '';
+      if (!file) return;
+      historyBtn.disabled = true;
+      const ids = MGUI.watchedIds(await file.text());
+      const r = ids.length ? await MG.sendMessage({ action: MSG.WATCHED_ADD, ids }) : null;
+      historyBtn.disabled = false;
+      if (!ids.length) { toast(t('optWatchedImportNone', [file.name]), { error: true }); return; }
+      if (!r || !r.success) { toast(t('uiSaveFailed'), { error: true }); return; }
+      await loadWatched();
+      toast(t('optWatchedImported', [format.number(ids.length), format.number(r.added)]));
+    });
+    loadWatched();
+
     // Backup
     const includeKey = h('input', { type: 'checkbox', id: 'includeKey' });
     const keyWarning = h('p', { class: 'op-row__desc', hidden: true, style: { color: 'var(--mg-warning)' }, text: t('optBackupKeyWarning') });
@@ -456,7 +497,7 @@
     resetGroup.append(row({ iconName: 'refresh', title: t('optResetTitle'), desc: t('optResetDesc'), controls: [resetBtn] }));
     resetBtn.addEventListener('click', () => confirmPanel(resetGroup, {
       text: t('optResetConfirmTitle'),
-      items: [t('optResetItemFilters'), t('optResetItemPresets'), t('optResetItemPrefs'), t('optResetItemKey'), t('optResetItemCache')],
+      items: [t('optResetItemFilters'), t('optResetItemPresets'), t('optResetItemPrefs'), t('optResetItemKey'), t('optResetItemCache'), t('optResetItemWatched')],
       confirmLabel: t('optResetConfirm'),
       onConfirm: async () => {
         await MG.sendMessage({ action: MSG.DATA_RESET });
@@ -467,7 +508,7 @@
       }
     }));
 
-    p.append(cacheGroup, backupGroup, resetGroup);
+    p.append(watchedGroup, cacheGroup, backupGroup, resetGroup);
     return p;
   }
 

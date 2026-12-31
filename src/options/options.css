@@ -94,6 +94,10 @@
   padding: 1px 5px; border: 1px solid currentColor; border-radius: 4px;
   font-weight: 650; font-size: var(--mg-fs-xs); font-variant-numeric: tabular-nums;
 }
+.op-sample--watched {
+  width: 44px; height: 25px; border-radius: 4px;
+  background: linear-gradient(#f03, #f03) bottom / 100% 3px no-repeat var(--mg-sunken);
+}
 
 .op-stats { display: flex; gap: 36px; flex-wrap: wrap; }
 .op-stats b { display: block; font: 700 26px/1.05 var(--mg-font); font-variant-numeric: tabular-nums; }

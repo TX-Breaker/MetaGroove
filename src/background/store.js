@@ -1,6 +1,6 @@
 // MetaGroove state store (background context). The only writer of
 // metagroove_state_v3 and the only place that resolves "what does tab N
-// filter with": an explicit per-tab override, otherwise the global filters.
+// filter with": its own entry, or nothing at all.
 // Loaded after the shared modules and before service-worker.js.
 //
 // Three rules keep the user's settings safe:
@@ -126,64 +126,48 @@
 
   // === Live propagation ===
 
-  // Pushes the new state to every MetaGroove tab. A tab without a content
-  // script simply does not answer: it is never reloaded from here (that used
-  // to stop the music), the popup offers the reload instead.
+  // Pushes the new state to one tab, or to every MetaGroove tab. A tab without
+  // a content script simply does not answer: it is never reloaded from here
+  // (that used to stop the music), the popup offers the reload instead.
   // reason: 'filters' (the result of a scan is invalidated) or 'prefs'.
-  async function broadcast(reason = 'filters') {
-    const tabs = await MG.tabsQuery({
+  async function broadcast(reason, tabId) {
+    const ids = tabId != null ? [tabId] : (await MG.tabsQuery({
       url: ['*://*.youtube.com/*', '*://*.music.youtube.com/*', '*://*.soundcloud.com/*']
-    });
-    await Promise.all(tabs.filter(t => t.id).map(tab => MG.tabsSendMessage(tab.id, {
+    })).map(t => t.id).filter(Boolean);
+    await Promise.all(ids.map(id => MG.tabsSendMessage(id, {
       action: MG.MSG.STATE_CHANGED,
-      effective: effectiveFor(tab.id),
+      effective: effectiveFor(id),
       prefs: stateMemo.prefs,
       reason
     })));
   }
 
-  async function announce(result, reason) {
-    if (result.success && !result.unchanged) await broadcast(reason);
+  async function announce(result, reason = 'filters', tabId = null) {
+    if (result.success && !result.unchanged) await broadcast(reason, tabId);
     return result;
   }
 
   // === Mutations ===
 
-  async function setFilters({ tabId, scope = 'global', filters = null, enabled = null }) {
+  // Filters belong to one tab. A tab without an entry is off and starts from
+  // the filters used last; no other tab hears about the change.
+  async function setFilters({ tabId, filters = null, enabled = null }) {
+    if (tabId == null) return { success: false, error: 'tabId missing' };
+    const key = String(tabId);
     const result = await mutate(() => {
-      const ownScope = scope === 'tab' && tabId != null;
-      const current = ownScope
-        ? stateMemo.tabOverrides[String(tabId)] || { enabled: stateMemo.global.enabled, filters: stateMemo.global.filters }
-        : stateMemo.global;
+      const current = effectiveFor(tabId);
       const next = {
         enabled: typeof enabled === 'boolean' ? enabled : current.enabled,
-        filters: filters ? MG.schema.normalizeFilters(filters) : current.filters
+        filters: filters ? MG.schema.normalizeFilters(filters) : copy(current.filters)
       };
-      // The same filters again must not reach the pages: they would drop a
+      // The same filters again must not reach the page: it would drop a
       // running channel search for nothing.
-      if (JSON.stringify(next) === JSON.stringify({ enabled: current.enabled, filters: current.filters }) &&
-          (!ownScope || stateMemo.tabOverrides[String(tabId)])) {
-        return { success: true, unchanged: true };
-      }
-      if (ownScope) stateMemo.tabOverrides[String(tabId)] = next;
-      else stateMemo.global = next;
-      return { success: true };
+      if (JSON.stringify(next) === JSON.stringify(current)) return { success: true, unchanged: true, enabled: next.enabled };
+      stateMemo.tabOverrides[key] = next;
+      if (filters) stateMemo.global = { filters: copy(next.filters) };
+      return { success: true, enabled: next.enabled };
     });
-    return announce(result);
-  }
-
-  // Switching a tab to its own scope copies the global filters (what the user
-  // sees must not change); switching back just drops the override.
-  async function setScope({ tabId, scope }) {
-    if (tabId == null) return { success: false, error: 'tabId missing' };
-    const result = await mutate(() => {
-      const has = !!stateMemo.tabOverrides[String(tabId)];
-      if ((scope === 'tab') === has) return { success: true, unchanged: true };
-      if (scope === 'tab') stateMemo.tabOverrides[String(tabId)] = copy(stateMemo.global);
-      else delete stateMemo.tabOverrides[String(tabId)];
-      return { success: true };
-    });
-    return announce(result);
+    return announce(result, 'filters', tabId);
   }
 
   // Only preferences the schema knows, at the depth it knows them.
@@ -234,7 +218,7 @@
     await ensureState();
     const preset = stateMemo.presets.find(p => p.id === id);
     if (!preset) return { success: false, error: 'preset not found' };
-    return setFilters({ tabId, scope: effectiveFor(tabId).scope, filters: preset.filters });
+    return setFilters({ tabId, filters: preset.filters, enabled: true });
   }
 
   function presetRename({ id, name }) {
@@ -272,14 +256,10 @@
 
   async function describe(tabId) {
     await ensureState();
-    const effective = effectiveFor(tabId);
-    const override = tabId != null ? stateMemo.tabOverrides[String(tabId)] || null : null;
     return {
       success: true,
-      effective,
-      scope: effective.scope,
-      global: stateMemo.global,
-      override,
+      effective: effectiveFor(tabId),
+      lastFilters: stateMemo.global.filters,
       prefs: stateMemo.prefs,
       presets: stateMemo.presets
     };
@@ -338,14 +318,41 @@
     });
   }
 
-  // "Open in new tab" keeps the opener's filters when it had its own scope;
-  // tabs without an override already see the global filters.
+  // A link opened in a new tab carries the filters of the tab it came from.
+  // Browsers also name an opener for an empty new tab, a bookmark or a typed
+  // address: an empty tab is left out here, the others when their page says
+  // it was not reached from a link (confirmChild).
   function onTabCreated(tab) {
-    if (!tab.openerTabId || !tab.id) return Promise.resolve({ success: true, unchanged: true });
+    const address = tab.pendingUrl || tab.url || '';
+    if (!tab.openerTabId || !tab.id || !/^(https?:|about:blank$|$)/.test(address)) {
+      return Promise.resolve({ success: true, unchanged: true });
+    }
     return mutate(() => {
       const opener = stateMemo.tabOverrides[String(tab.openerTabId)];
-      if (!opener) return { success: true, unchanged: true };
-      stateMemo.tabOverrides[String(tab.id)] = copy(opener);
+      if (!opener || !opener.enabled || opener.pending) return { success: true, unchanged: true };
+      stateMemo.tabOverrides[String(tab.id)] = { ...copy(opener), pending: true };
+      return { success: true };
+    });
+  }
+
+  // The first page of a tab says whether a link of a supported site led there.
+  function confirmChild(tabId, fromLink) {
+    return mutate(() => {
+      const entry = stateMemo.tabOverrides[String(tabId)];
+      if (!entry || !entry.pending) return { success: true, unchanged: true };
+      if (fromLink) delete entry.pending;
+      else delete stateMemo.tabOverrides[String(tabId)];
+      return { success: true };
+    });
+  }
+
+  // Chrome can swap a tab for another one with a new id (discarded tabs).
+  function onTabReplaced(newId, oldId) {
+    return mutate(() => {
+      const entry = stateMemo.tabOverrides[String(oldId)];
+      if (!entry) return { success: true, unchanged: true };
+      stateMemo.tabOverrides[String(newId)] = entry;
+      delete stateMemo.tabOverrides[String(oldId)];
       return { success: true };
     });
   }
@@ -360,15 +367,10 @@
     });
   }
 
-  // Keyboard shortcut: toggle the filters of the tab's *effective* scope, so
-  // it persists whether the tab is global or overridden.
+  // Keyboard shortcut: this tab on or off.
   async function toggleEnabled(tabId) {
-    const result = await mutate(() => {
-      const target = stateMemo.tabOverrides[String(tabId)] || stateMemo.global;
-      target.enabled = !target.enabled;
-      return { success: true, enabled: target.enabled };
-    });
-    return announce(result);
+    await ensureState();
+    return setFilters({ tabId, enabled: !effectiveFor(tabId).enabled });
   }
 
   MG.store = {
@@ -376,7 +378,6 @@
     effectiveFor,
     describe,
     setFilters,
-    setScope,
     setPrefs,
     presetSave,
     presetApply,
@@ -389,6 +390,8 @@
     resetAll,
     onTabRemoved,
     onTabCreated,
+    onTabReplaced,
+    confirmChild,
     onBrowserStart,
     toggleEnabled,
     get state() { return stateMemo; }

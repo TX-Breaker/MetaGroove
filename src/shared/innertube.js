@@ -77,7 +77,7 @@ globalThis.MG = globalThis.MG || {};
     return match ? parseInt(match[1], 10) : null;
   }
 
-  async function pagePlayerYear(videoId) {
+  async function pagePlayerYear(videoId, light = false) {
     if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return null;
     try {
       if (!playerBlocked) {
@@ -94,22 +94,23 @@ globalThis.MG = globalThis.MG || {};
           else if (status && status.status === 'LOGIN_REQUIRED') return null;
         }
       }
-      return await nextEndpointYear(videoId);
+      return light ? null : await nextEndpointYear(videoId);
     } catch (e) {
       return null;
     }
   }
 
-  // cacheOnly: years already known, without a request.
-  async function resolveYear(videoId, { cacheOnly = false } = {}) {
+  // light: the year only labels a card, so the small request is enough; the
+  // heavy fallbacks are for a year that decides what stays.
+  async function resolveYear(videoId, { light = false } = {}) {
     const cached = await MG.sendMessage({ action: MG.MSG.YEAR_RESOLVE, videoId, cacheOnly: true });
     if (cached && cached.success && cached.year) return cached.year;
-    if (cacheOnly) return null;
-    const year = await pagePlayerYear(videoId);
+    const year = await pagePlayerYear(videoId, light);
     if (year) {
       MG.sendMessage({ action: MG.MSG.YEAR_REMEMBER, videoId, year });
       return year;
     }
+    if (light) return null;
     const allowPage = location.hostname === 'music.youtube.com' && pageBudget-- > 0;
     const full = await MG.sendMessage({ action: MG.MSG.YEAR_RESOLVE, videoId, allowPage });
     return full && full.success ? full.year : null;

@@ -1,9 +1,13 @@
 // MetaGroove settings schema v3. One storage key
-// holds everything; a tab either uses the global filters or carries an
-// explicit override, and every preference has exactly one source of truth.
+// holds everything, and every preference has exactly one source of truth.
 //
-//   { schema, global: { enabled, filters }, tabOverrides: { <tabId>: {...} },
+//   { schema, global: { filters }, tabOverrides: { <tabId>: { enabled, filters } },
 //     presets: [ { id, name, filters, updatedAt } ], prefs, secrets }
+//
+// Filters act only in the tabs listed in tabOverrides: the ones where the user
+// turned them on, and the tabs opened from those by a link. global.filters is
+// the set used last; it is what the next "turn on" starts from and never
+// filters anything by itself.
 //
 // `null` means "unbounded": year.max null = the current year evaluated at
 // filter time (never a year frozen at startup), duration.maxSec null = no cap.
@@ -22,9 +26,15 @@ globalThis.MG = globalThis.MG || {};
     theme: 'auto',
     platforms: { youtube: true, soundcloud: true, youtubeMusic: false },
     showYearBadge: true,
+    // YouTube searches are asked inside the chosen years (content/yt/period.js).
+    searchInYears: true,
     showStatusBadge: true,
     statusBadgeCorner: 'br',                          // br | bl | tr | tl
     filterSidebar: true,                              // ex filterRecommendations
+    // The Subscriptions page is about what is new: the years leave it alone.
+    keepSubscriptions: true,
+    // Red bar on videos already watched (content/yt/watched.js).
+    markWatched: true,
     exploration: { enabled: true, panelOpen: false, autoSelectRelatedChip: true },
     channelScan: { defaultMode: 'ask' },              // ask | progressive | full | index
     autoPickSortOrder: true,
@@ -53,13 +63,15 @@ globalThis.MG = globalThis.MG || {};
     include:          { enabled: false, terms: [] },
     exclude:          { enabled: false, terms: [] },
     alwaysShowChannels: { enabled: false, channels: [] },
-    hashtags:         { enabled: false, tags: [], match: 'any' }
+    hashtags:         { enabled: false, tags: [], match: 'any' },
+    // What is not a finished video: live now, not started yet, endless mixes.
+    kinds:            { enabled: false, live: true, upcoming: true, mixes: true }
   });
 
   function defaultState() {
     return {
       schema: SCHEMA_VERSION,
-      global: { enabled: true, filters: cloneFilters(DEFAULT_FILTERS) },
+      global: { filters: cloneFilters(DEFAULT_FILTERS) },
       tabOverrides: {},
       presets: [],
       prefs: clone(DEFAULT_PREFS),
@@ -131,6 +143,12 @@ globalThis.MG = globalThis.MG || {};
         enabled: bool(f.hashtags && f.hashtags.enabled),
         tags,
         match: (f.hashtags && f.hashtags.match) === 'all' ? 'all' : 'any'
+      },
+      kinds: {
+        enabled: bool(f.kinds && f.kinds.enabled),
+        live: bool(f.kinds && f.kinds.live, true),
+        upcoming: bool(f.kinds && f.kinds.upcoming, true),
+        mixes: bool(f.kinds && f.kinds.mixes, true)
       }
     };
   }
@@ -143,10 +161,7 @@ globalThis.MG = globalThis.MG || {};
     if (state.schema !== SCHEMA_VERSION) out.migratedFrom = state.migratedFrom || 0;
 
     if (state.global && typeof state.global === 'object') {
-      out.global = {
-        enabled: typeof state.global.enabled === 'boolean' ? state.global.enabled : true,
-        filters: normalizeFilters(state.global.filters)
-      };
+      out.global = { filters: normalizeFilters(state.global.filters) };
     }
     if (state.tabOverrides && typeof state.tabOverrides === 'object') {
       for (const [tabId, override] of Object.entries(state.tabOverrides)) {
@@ -155,6 +170,8 @@ globalThis.MG = globalThis.MG || {};
           enabled: typeof override.enabled === 'boolean' ? override.enabled : true,
           filters: normalizeFilters(override.filters)
         };
+        // A child tab still waiting for its page to say it came from a link.
+        if (override.pending === true) out.tabOverrides[tabId].pending = true;
       }
     }
     if (Array.isArray(state.presets)) {
@@ -177,6 +194,9 @@ globalThis.MG = globalThis.MG || {};
       prefs.cleanup.hideShorts = prefs.cleanup.hideShorts === true;
       prefs.cleanup.hideReposts = prefs.cleanup.hideReposts === true;
       prefs.spoofStreams.enabled = prefs.spoofStreams.enabled === true;
+      prefs.searchInYears = prefs.searchInYears !== false;
+      prefs.keepSubscriptions = prefs.keepSubscriptions !== false;
+      prefs.markWatched = prefs.markWatched !== false;
       if (!SPOOF_CLIENTS.includes(prefs.spoofStreams.client)) prefs.spoofStreams.client = DEFAULT_PREFS.spoofStreams.client;
       if (!BADGE_CORNERS.includes(prefs.statusBadgeCorner)) prefs.statusBadgeCorner = DEFAULT_PREFS.statusBadgeCorner;
       if (!SCAN_MODES.includes(prefs.channelScan.defaultMode)) prefs.channelScan.defaultMode = DEFAULT_PREFS.channelScan.defaultMode;
@@ -190,12 +210,12 @@ globalThis.MG = globalThis.MG || {};
     return out;
   }
 
-  // The single resolution rule: a tab override wins, everything else is global.
-  // There is no third layer and no "default for new tabs".
+  // The single resolution rule: a tab filters with its own entry; every other
+  // tab is off. It still gets the filters used last, so they can be offered.
   function effectiveFilters(state, tabId) {
     const override = tabId != null ? state.tabOverrides && state.tabOverrides[String(tabId)] : null;
-    if (override) return { enabled: override.enabled, filters: override.filters, scope: 'tab' };
-    return { enabled: state.global.enabled, filters: state.global.filters, scope: 'global' };
+    if (override) return { enabled: override.enabled && !override.pending, filters: override.filters };
+    return { enabled: false, filters: state.global.filters };
   }
 
   // v3 shape of "is anything actually filtering" (allowlist never hides).
@@ -203,7 +223,7 @@ globalThis.MG = globalThis.MG || {};
     if (!filters) return false;
     return !!(filters.year?.enabled || filters.duration?.enabled ||
               filters.include?.enabled || filters.exclude?.enabled ||
-              filters.hashtags?.enabled);
+              filters.hashtags?.enabled || filters.kinds?.enabled);
   }
 
   // === v2 → v3 migration ===
@@ -270,10 +290,7 @@ globalThis.MG = globalThis.MG || {};
     const state = defaultState();
     state.migratedFrom = 2;
 
-    state.global = {
-      enabled: legacyDefault ? legacyDefault.enabled !== false : true,
-      filters: migrateFilters(legacyDefault && legacyDefault.filters, now)
-    };
+    state.global = { filters: migrateFilters(legacyDefault && legacyDefault.filters, now) };
 
     // With sync on (the v2 default) the per-tab map was ignored, so none of it
     // survives; with sync off the still-open tabs keep their filters.

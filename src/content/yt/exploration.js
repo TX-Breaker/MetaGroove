@@ -23,7 +23,7 @@ MG.yt.createExploration = function (ctx) {
   let explorationVideoId = null;
   let explorationRun = 0;          // the latest run: older ones give up
   let last = { videoId: null, title: '' };   // the video last explored
-  let pool = null;                 // { videoId, items, failed }: found once per video
+  let pool = null;                 // { videoId, asked, items, failed }: found once per video and years
   let explorationSearchFailed = false;
   let collapsedLoaded = false;
 
@@ -78,13 +78,16 @@ MG.yt.createExploration = function (ctx) {
     const tokens = titleTokens(context.title).slice(0, 4);
     const people = [...context.partners, ...collaborators(context.title)].slice(0, 3);
     const yearFilter = ctx.getEffective()?.filters?.year;
-    const era = yearFilter?.enabled ? ` ${yearFilter.min}` : '';
+    // Asked inside the years: a plain search is mostly recent videos, which
+    // the filters would throw away.
+    const words = MG.period.operators(yearFilter);
+    const era = words ? ` ${words}` : '';
 
     const queries = [];
     if (context.channel) queries.push(`${context.channel}${era}`);
-    if (context.channel && tokens.length) queries.push(`${context.channel} ${tokens.slice(0, 2).join(' ')}`);
+    if (context.channel && tokens.length) queries.push(`${context.channel} ${tokens.slice(0, 2).join(' ')}${era}`);
     if (people.length) queries.push(`${people.join(' ')}${era}`);
-    if (tokens.length >= 2) queries.push(tokens.join(' '));
+    if (tokens.length >= 2) queries.push(`${tokens.join(' ')}${era}`);
     return queries.slice(0, 4);
   }
 
@@ -243,7 +246,8 @@ MG.yt.createExploration = function (ctx) {
       // youtube.com too, but from the extension's own origin and without the
       // user's session, which is not the request this was validated against.
       // Changed filters judge the same finds again instead of asking again.
-      if (!pool || pool.failed || pool.videoId !== context.videoId) {
+      const asked = queries.join('\n');       // other years are other questions
+      if (!pool || pool.failed || pool.videoId !== context.videoId || pool.asked !== asked) {
         let items = await searchFromPage(queries);
         let failed = items === null;
         if (failed) {
@@ -256,7 +260,7 @@ MG.yt.createExploration = function (ctx) {
         }
         // Bail if the user moved on while the search was in flight.
         if (run !== explorationRun) return;
-        pool = { videoId: context.videoId, items, failed };
+        pool = { videoId: context.videoId, asked, items, failed };
       }
 
       const candidates = [...pool.items, ...sidebarCandidates()];
@@ -329,6 +333,30 @@ MG.yt.createExploration = function (ctx) {
     }
   }
 
+  // One video to play next: inside the filters, not in `skip`. Uses the
+  // panel's finds when it has them, otherwise searches from the closest
+  // question (the same channel) to the loosest (the title) until one answers.
+  async function findNext(skip) {
+    const context = currentVideoContext();
+    if (!context) return null;
+    const usable = (id) => id !== context.videoId && !skip.has(id);
+    const shown = lastRender && lastRender.items && lastRender.items.find(item => usable(item.videoId));
+    if (shown) return shown.videoId;
+    const filters = ctx.getEffective().filters;
+    const byTitle = `${context.title} ${MG.period.operators(filters.year)}`.trim();
+    for (const query of [...buildQueries(context), byTitle]) {
+      const found = await searchFromPage([query]) || [];
+      const next = found.find(item => usable(item.videoId) && !MG.evaluate({
+        title: item.title,
+        channel: item.channel,
+        yearRange: MG.parseYearRange(item.publishedText),
+        duration: MG.parseDuration(item.lengthText)
+      }, filters).hidden);
+      if (next) return next.videoId;
+    }
+    return null;
+  }
+
   // The watch metadata renders after the shell; poll briefly rather than guess.
   function waitForVideoContext(attempts = 12) {
     return new Promise((resolve) => {
@@ -348,7 +376,6 @@ MG.yt.createExploration = function (ctx) {
   }
 
   function maybeStart() {
-    ctx.chips.watchRelatedChip();
     runExploration();
   }
 
@@ -490,6 +517,6 @@ MG.yt.createExploration = function (ctx) {
     panel.append(body, h('p', { class: 'mgp-foot' }, icon('info', 12), MG.t('mgExplorationSession')));
   }
 
-  return { maybeStart, runExploration, removePanel, resetForNewFilters, onNavigate, onPrefsChanged };
+  return { maybeStart, runExploration, findNext, removePanel, resetForNewFilters, onNavigate, onPrefsChanged };
 
 };

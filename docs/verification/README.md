@@ -1,3 +1,34 @@
+# MetaGroove 3.2.0: verification
+
+Run on 2026-12-26 in real Chrome, not signed in (`node test/manual/live-paths.mjs dist/chrome <group>`). The 3.1.1 notes follow below.
+
+| Group | Checked | Result |
+|---|---|---|
+| `tabs` (new) | a fresh tab filters nothing; the badge turns filters off and on; another YouTube tab and a bookmark opened next to a filtered tab stay clean; a middle-clicked link carries the filters | 5 / 5 |
+| `watched` (new) | a video played past half gets a full red bar, with no filter on; a few seconds don't count; the switch removes the bars; live streams and mixes hidden, recordings kept | 6 / 6 |
+| `next` (new) | a video played to its end with autoplay on: YouTube's countdown is stopped, no suggestions over the video, the next one is from the chosen years (2007 for 2005–2009); with nothing that fits, playback stops | 3 / 3 |
+| `related` (new) | with the filters off, a video page opens on "Related videos", again on the next video; the user's own pick stays; the switch turns it off. YouTube shows these chips only when signed in, so the test builds the row from YouTube's own component; one press, one request | 5 / 5 |
+| `period` (new) | every video on screen shows its year; a search brings the chosen years; the search box keeps the words typed; one repeat, no loop; pausing brings today back; typed dates untouched; the home card leads to the most watched of those years | 8 / 8 |
+| `quiet` | labels off and no filter, no date requests; labels on, dates asked only for videos on or near the screen; "No Shorts" on a search page | 3 / 3 |
+| `popup`, `reload`, `navigate`, `soundcloud`, `languages` | as in 3.1.1 | 21 / 21 |
+| `playback` | the personal build: both stream sources really play | 2 / 2 |
+| `truth` | the search for 2015–2016 on `@VirtualRiot` against the real date of all 199 listed videos | 16 of 16, none missing, none extra |
+
+Before and after, same search, years 2010–2012:
+
+| Search | 3.1.1 | 3.2.0 |
+|---|---|---|
+| "minecraft" | 0 of 7 videos visible | 20 of 20 |
+| "dubstep" | 1 of 20 | 20 of 20 |
+
+Unit tests: 169 / 169. A Google Takeout file (JSON) imported in the real options page marks its videos in a search.
+
+Firefox 161 leaves every tab off until it is turned on, then runs on YouTube, SoundCloud and YouTube Music with the years set to 2010–2014 (`live-firefox.mjs`).
+
+Not covered: the click on YouTube's real "Related videos" chip; premieres on a live page (unit-tested on YouTube's markup); link-opened tabs, the watched bar and autoplay on Firefox; YouTube's own red bar, which needs a signed-in session; other signed-in behaviour, so the home card was checked only above an empty home; the period search and the popup on Firefox; SoundCloud search, which takes no years.
+
+---
+
 # MetaGroove 3.1.1: verification
 
 Run on 2026-12-25. The 3.1.0 notes follow below.

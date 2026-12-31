@@ -25,11 +25,12 @@ globalThis.MG = globalThis.MG || {};
 
   const MSG = MG.MSG;
   const OBSERVER_THROTTLE_MS = 200;
+  const NO_FILTERS = MG.schema.normalizeFilters({});
 
   MG.createFilterRuntime = function (config) {
     const platform = config.platform;
 
-    let effective = null;      // { enabled, filters, scope }
+    let effective = null;      // { enabled, filters } of this tab
     let prefs = null;
     let revision = 0;          // bumps on every state change
     let revealHidden = false;
@@ -118,6 +119,8 @@ globalThis.MG = globalThis.MG || {};
       badge = MG.pageUI.createStatusBadge({
         getState: uiState,
         setReveal: (on) => setReveal(on),
+        // On or off for this tab; the background answers with STATE_CHANGED.
+        setEnabled: (on) => MG.sendMessage({ action: MSG.FILTERS_SET, enabled: on }),
         canStop: () => scan.state === 'running' && !!config.scan,
         stopScan: () => { if (config.scan) config.scan.stop(); }
       });
@@ -219,10 +222,21 @@ globalThis.MG = globalThis.MG || {};
 
     // === Evaluation ===
 
+    // A tab that is off hides nothing, but a platform may still read its cards
+    // for what is not a filter (the year on each thumbnail).
+    function judging() {
+      return !!effective && (effective.enabled || !!(config.readsWhenOff && config.readsWhenOff(prefs || {})));
+    }
+
+    // The filters cards are judged by: none while the tab is off.
+    function activeFilters() {
+      return effective && effective.enabled ? effective.filters : NO_FILTERS;
+    }
+
     // Simple platforms hand over extract(); YouTube installs its own pipeline
     // via config.process and calls markHidden/markShown itself.
     function processNode(node) {
-      if (!effective || !effective.enabled) return;
+      if (!judging()) return;
       if (!node.isConnected) return;
       if (node.dataset.mgRev === String(revision)) return;
       node.dataset.mgRev = String(revision);
@@ -231,7 +245,7 @@ globalThis.MG = globalThis.MG || {};
       if (!data) return;
       stats.scanned++;
 
-      const result = MG.evaluate(data, effective.filters);
+      const result = MG.evaluate(data, activeFilters());
       const range = MG.yearCandidates(data);
       if (result.hidden) {
         markHidden(node, result, range);
@@ -285,7 +299,7 @@ globalThis.MG = globalThis.MG || {};
       prefs = payload.prefs || prefs;
       applyCleanup();
       config.onPrefs?.(before);
-      if (effective && effective.enabled && CARD_PREFS.some(key => before[key] !== prefs[key])) {
+      if (judging() && CARD_PREFS.some(key => before[key] !== prefs[key])) {
         revision++;
         rescanAll();
       }
@@ -313,7 +327,7 @@ globalThis.MG = globalThis.MG || {};
 
       // Changed filters invalidate caches and scans: the platform resets them.
       config.onReapply?.();
-      if (effective.enabled) {
+      if (judging()) {
         rescanAll();
       }
       reportStats();
@@ -410,22 +424,24 @@ globalThis.MG = globalThis.MG || {};
     // config.cleanup maps a prefs.cleanup key to the <html> attribute the
     // rules in content/ui-cleanup.css are keyed on. Paused means untouched.
 
-    // A minimum length of a minute or more means "no Shorts" too: their cards
-    // carry no length to judge, so the page rule takes them.
+    // Shorts cards carry neither length nor date to judge, so the page rule
+    // takes them when the filters rule them all out: a minimum length of a
+    // minute or more, or years that end before Shorts existed (late 2020).
     function filtersOutShorts() {
-      const d = effective && effective.filters && effective.filters.duration;
-      return !!(d && d.enabled && d.minSec >= 60);
+      const { duration: d, year: y } = (effective && effective.filters) || {};
+      return !!((d && d.enabled && d.minSec >= 60) || (y && y.enabled && y.max && y.max < 2020));
     }
 
     function applyCleanup() {
-      const entries = Object.entries(config.cleanup || {});
-      if (!entries.length) return;
       const root = document.documentElement;
       const wanted = prefs && prefs.cleanup ? prefs.cleanup : {};
       const active = !!(effective && effective.enabled);
+      const flags = Object.entries(config.cleanup || {})
+        .map(([key, attr]) => [attr, wanted[key] === true || (key === 'hideShorts' && filtersOutShorts())])
+        .concat(effective && config.pageFlags ? Object.entries(config.pageFlags(effective.filters, prefs || {})) : []);
       let any = false;
-      entries.forEach(([key, attr]) => {
-        const on = active && (wanted[key] === true || (key === 'hideShorts' && filtersOutShorts()));
+      flags.forEach(([attr, wantedOn]) => {
+        const on = active && wantedOn;
         any = any || on;
         if (on) root.setAttribute(attr, '');
         else root.removeAttribute(attr);
@@ -511,7 +527,7 @@ globalThis.MG = globalThis.MG || {};
     async function init() {
       MG.listen(messageHandlers);
 
-      const response = await MG.sendMessage({ action: MSG.STATE_GET });
+      const response = await MG.sendMessage({ action: MSG.STATE_GET, openedFromLink: openedFromLink() });
       if (response && response.success) {
         effective = response.effective;
         prefs = response.prefs;
@@ -522,10 +538,26 @@ globalThis.MG = globalThis.MG || {};
       applyCleanup();
       config.onReady?.();
       startBadge();
-      if (effective && effective.enabled) {
-        rescanAll();
-        config.onStart?.();
-      }
+      document.addEventListener('visibilitychange', refreshOffTab);
+      if (judging()) rescanAll();
+      if (effective && effective.enabled) config.onStart?.();
+    }
+
+    // A new tab keeps the filters of the tab it was opened from only when a
+    // link led here: a bookmark or a typed address has no referrer.
+    function openedFromLink() {
+      try { return /(^|\.)(youtube|soundcloud)\.com$/.test(new URL(document.referrer).hostname); } catch (e) { return false; }
+    }
+
+    // Filters changed elsewhere are not sent to a tab that is off; its badge
+    // offers the ones used last, so it asks when the user comes back to it.
+    async function refreshOffTab() {
+      if (document.hidden || (effective && effective.enabled)) return;
+      const response = await MG.sendMessage({ action: MSG.STATE_GET });
+      if (!response || !response.success || (effective && effective.enabled)) return;
+      if (response.effective.enabled) { applyState(response); return; }
+      effective = response.effective;
+      refreshUI();
     }
 
     return {
@@ -546,6 +578,8 @@ globalThis.MG = globalThis.MG || {};
       watchForNodes: startObserver,
       scanState: () => ({ ...scan }),
       get effective() { return effective; },
+      judging,
+      activeFilters,
       get prefs() { return prefs; },
       get revealHidden() { return revealHidden; },
       get revision() { return revision; },

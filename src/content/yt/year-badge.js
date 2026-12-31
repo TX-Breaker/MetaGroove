@@ -7,7 +7,8 @@ MG.yt = MG.yt || {};
 
 MG.yt.createYearBadge = function (ctx) {
 
-  function inject(container, year) {
+  // label: { text, exact }; not exact means two candidate years ("2017–18").
+  function inject(container, label) {
     if (container.querySelector('.metagroove-year')) return;
 
     for (const span of container.querySelectorAll(MG.yt.extract.METADATA_SELECTORS + ', #info span, #date-text yt-formatted-string')) {
@@ -15,12 +16,11 @@ MG.yt.createYearBadge = function (ctx) {
 
       const text = span.textContent.trim();
       if (!text) continue;
-      if (text.includes(`(${year})`)) continue;
       if (/\b(19|20)\d{2}\b/.test(text)) continue;   // YouTube already shows an explicit year
 
       if (MG.hasRelativeDate(text)) {
         try {
-          span.appendChild(MG.pageUI.yearTag(year));
+          span.appendChild(MG.pageUI.yearTag(label.text, label.exact));
         } catch (e) { /* node may be detached */ }
         return;
       }

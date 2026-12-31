@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "icons": {
@@ -29,7 +29,7 @@
         "shared/i18n.js",
         "shared/ui.js", "shared/insight.js",
         "shared/innertube.js",
-        "shared/core.js", "shared/page-stats.js",
+        "shared/core.js", "shared/page-stats.js", "shared/period.js",
         "content/ui-styles.js",
         "content/ui-host.js",
         "content/lifecycle.js",
@@ -42,6 +42,9 @@
         "content/yt/scan.js",
         "content/yt/channel-index.js",
         "content/yt/exploration.js",
+        "content/yt/period.js",
+        "content/yt/watched.js",
+        "content/yt/up-next.js",
         "content/youtube.js"
       ],
       "run_at": "document_idle"

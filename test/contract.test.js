@@ -71,15 +71,17 @@ test('store: secrets are trimmed, readable, and left out of a default export', a
   assert.strictEqual(withSecrets.data.state.secrets.youtubeApiKey, 'AIza-key');
 });
 
-test('store: a preset applied without a tab lands on the global filters', async () => {
+test('store: a preset turns on the tab it is applied to, and needs one', async () => {
   const { MG } = makeSandbox();
   const saved = await MG.store.presetSave({
     name: 'Mixes',
     filters: { duration: { enabled: true, minSec: 1800, maxSec: null } }
   });
-  await MG.store.presetApply({ id: saved.id });
-  assert.strictEqual(MG.store.state.global.filters.duration.enabled, true);
-  assert.strictEqual(MG.store.state.global.filters.duration.minSec, 1800);
+  assert.strictEqual((await MG.store.presetApply({ id: saved.id })).success, false);
+  await MG.store.presetApply({ id: saved.id, tabId: 4 });
+  assert.strictEqual(MG.store.effectiveFor(4).enabled, true);
+  assert.strictEqual(MG.store.effectiveFor(4).filters.duration.minSec, 1800);
+  assert.strictEqual(MG.store.effectiveFor(5).enabled, false);
 });
 
 test('messages: every contract action name is unique', () => {

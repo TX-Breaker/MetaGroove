@@ -1,8 +1,9 @@
 // MetaGroove welcome, opened once after installing (and from the menus).
-// Three steps: pick your years (it really sets the year filter, with Undo),
-// pick the sites (real switches), see where MetaGroove shows itself. Beside
-// the steps an example channel list reacts to the years as they are typed.
-// "Skip" is always there; the welcome counts as seen once finished or skipped
+// Three steps: what it does, how you use it, how it should behave (real
+// switches). It teaches and never asks for years: those are picked on the
+// page, when the user wants to go back. Beside the steps an example channel
+// shows the idea, with periods to try that change nothing. "Skip" is always
+// there; the welcome counts as seen once finished or skipped
 // (prefs.onboardingDone).
 
 (function () {
@@ -13,10 +14,7 @@
   const MSG = MG.MSG;
   const $ = (id) => document.getElementById(id);
 
-  const CURRENT_YEAR = new Date().getFullYear();
-  const YEAR_MIN = MG.schema.YEAR_FLOOR;
-  const YEAR_MAX = CURRENT_YEAR + 1;
-  const STEPS = [stepYears, stepSites, stepWhere];
+  const STEPS = [stepWhat, stepHow, stepBehaviour];
 
   // Example list for the demo: invented titles and channels, never shown as
   // real ones (the panel is labelled as an example).
@@ -34,7 +32,15 @@
   let demoStrip = null;      // kept across renders so its bars move with the years
   let state = null;
   let shortcut = '';
-  const years = { min: 2010, max: 2014 };
+
+  // Periods to try in the example; null shows everything.
+  const PERIODS = [
+    { label: () => t('onbDemoToday'), range: null },
+    { label: () => t('yearQuick2005'), range: { min: 2005, max: 2009 } },
+    { label: () => t('yearQuick2010'), range: { min: 2010, max: 2014 } },
+    { label: () => t('yearQuick2015'), range: { min: 2015, max: 2019 } }
+  ];
+  let period = PERIODS[2];
 
   async function load() {
     const r = await MG.sendMessage({ action: MSG.STATE_GET });
@@ -47,7 +53,7 @@
     $('count').textContent = t('onbStepOf', [String(step + 1), String(STEPS.length)]);
     const pane = clear($('pane'));
     STEPS[step](pane);
-    if (step > 0) pane.append(nav());
+    pane.append(nav());
     renderDemo();
     if (focus) pane.querySelector('h1').focus();
   }
@@ -56,10 +62,10 @@
     const last = step === STEPS.length - 1;
     return h('div', { class: 'onb-nav' },
       step > 0 ? h('button', { type: 'button', class: 'mg-btn', on: { click: () => go(step - 1) } }, t('onbBack')) : null,
-      step > 0 ? h('button', {
+      h('button', {
         type: 'button', class: 'mg-btn mg-btn--primary',
         on: { click: () => (last ? finish() : go(step + 1)) }
-      }, last ? t('onbDone') : t('onbNext')) : null,
+      }, last ? t('onbDone') : t('onbNext')),
       last ? null : h('button', { type: 'button', class: 'mg-btn mg-btn--ghost onb-nav__skip', on: { click: finish } }, t('onbSkip')));
   }
 
@@ -68,147 +74,103 @@
     render(true);
   }
 
-  // === Step 1: years ===
-
-  function yearFilterOn() {
-    const y = state && state.global.filters.year;
-    return y && y.enabled ? y : null;
+  function points(entries) {
+    return h('dl', { class: 'onb-where' }, entries.map(([term, text]) =>
+      h('div', null, h('dt', { text: term }), h('dd', { text }))));
   }
 
-  function stepYears(pane) {
-    const current = yearFilterOn();
-    if (current) { years.min = current.min; years.max = current.max === null ? CURRENT_YEAR : current.max; }
+  // === Step 1: what it does ===
 
-    const error = h('p', { class: 'mg-field-error', role: 'alert', hidden: true });
-    const minInput = h('input', { type: 'number', class: 'mg-input', id: 'onbMin', min: String(YEAR_MIN), max: String(YEAR_MAX), value: String(years.min), inputMode: 'numeric' });
-    const maxInput = h('input', { type: 'number', class: 'mg-input', id: 'onbMax', min: String(YEAR_MIN), max: String(YEAR_MAX), value: String(years.max), inputMode: 'numeric' });
-    const quick = [
-      { label: t('yearQuick2005'), min: 2005, max: 2009 },
-      { label: t('yearQuick2010'), min: 2010, max: 2014 },
-      { label: t('yearQuick2015'), min: 2015, max: 2019 }
-    ];
-    const quickBox = h('div', { class: 'mg-quick', role: 'group', aria: { label: t('yearQuickLabel') } });
-    const paintQuick = () => quickBox.querySelectorAll('button').forEach((b, i) => {
-      b.setAttribute('aria-pressed', String(quick[i].min === years.min && quick[i].max === years.max));
-    });
-    quick.forEach(q => quickBox.append(h('button', {
-      type: 'button', text: q.label,
-      on: { click: () => { years.min = q.min; years.max = q.max; minInput.value = String(q.min); maxInput.value = String(q.max); valid(); } }
-    })));
-
-    const apply = h('button', { type: 'button', class: 'mg-btn mg-btn--primary', on: { click: applyYears } });
-    const paintApply = () => {
-      const on = yearFilterOn();
-      const same = on && on.min === years.min && (on.max === null ? CURRENT_YEAR : on.max) === years.max;
-      MGUI.append(clear(apply), [same ? icon('check', 15) : null, same ? t('onbYearsOn') : t('onbYearsUse', [format.yearSummary({ min: years.min, max: years.max })])]);
-      apply.disabled = !!same;
-    };
-
-    function valid() {
-      const min = parseInt(minInput.value, 10);
-      const max = parseInt(maxInput.value, 10);
-      let message = null;
-      if (!Number.isFinite(min) || !Number.isFinite(max) || min < YEAR_MIN || max > YEAR_MAX) message = t('filterYearInvalid', [String(YEAR_MIN), String(YEAR_MAX)]);
-      else if (min > max) message = t('filterYearOrder');
-      error.hidden = !message;
-      error.textContent = message || '';
-      apply.disabled = !!message;
-      [minInput, maxInput].forEach(i => i.setAttribute('aria-invalid', String(!!message)));
-      if (message) return false;
-      years.min = min;
-      years.max = max;
-      paintQuick();
-      paintApply();
-      renderDemo();
-      return true;
-    }
-    minInput.addEventListener('input', valid);
-    maxInput.addEventListener('input', valid);
-
-    async function applyYears() {
-      if (!valid()) return;
-      const previous = JSON.parse(JSON.stringify(state.global.filters));
-      const filters = JSON.parse(JSON.stringify(state.global.filters));
-      // Up to this year means "up to today", next year included.
-      filters.year = { ...filters.year, enabled: true, min: years.min, max: years.max === CURRENT_YEAR ? null : years.max };
-      await MG.sendMessage({ action: MSG.FILTERS_SET, scope: 'global', filters });
-      await load();
-      toast(t('onbYearsApplied', [format.yearSummary(filters.year)]), {
-        actionLabel: t('uiUndo'),
-        onAction: async () => {
-          await MG.sendMessage({ action: MSG.FILTERS_SET, scope: 'global', filters: previous });
-          await load();
-          render(false);
-        }
-      });
-      go(1);
-    }
-
-    paintQuick();
-    paintApply();
+  function stepWhat(pane) {
     pane.append(
-      h('h1', { tabIndex: -1, text: t('onbYearsTitle') }),
-      h('p', { text: t('onbYearsText') }),
-      h('div', { class: 'onb-years' },
-        h('div', { class: 'onb-years__fields' },
-          h('label', { for: 'onbMin', text: t('filterYearFrom') }), minInput,
-          h('label', { for: 'onbMax', text: t('filterYearTo') }), maxInput),
-        error, quickBox),
-      h('div', { class: 'onb-nav' }, apply,
-        h('button', { type: 'button', class: 'mg-btn', on: { click: () => go(1) } }, t('onbYearsLater')),
-        h('button', { type: 'button', class: 'mg-btn mg-btn--ghost onb-nav__skip', on: { click: finish } }, t('onbSkip'))));
+      h('h1', { tabIndex: -1, text: t('onbIntroTitle') }),
+      h('p', { text: t('onbIntroText') }),
+      points([
+        [t('onbDoSearch'), t('onbDoSearchText')],
+        [t('onbDoChannel'), t('onbDoChannelText')],
+        [t('onbDoYear'), t('onbDoYearText')],
+        [t('onbDoBack'), t('onbDoBackText')]
+      ]));
   }
 
-  // === Step 2: sites ===
+  // === Step 2: how you use it ===
 
-  function stepSites(pane) {
-    const platforms = [
-      { key: 'youtube', iconName: 'youtube', name: t('platformNameYouTube') },
-      { key: 'soundcloud', iconName: 'cloud', name: t('platformNameSoundCloud') },
-      { key: 'youtubeMusic', iconName: 'music', name: t('platformNameYouTubeMusic'), experimental: true }
-    ];
-    const list = h('div', { class: 'onb-sites' }, platforms.map(p => h('div', { class: 'onb-site' },
-      icon(p.iconName, 20),
-      h('span', { class: 'onb-site__name' }, p.name, p.experimental ? h('span', { class: 'mg-tag', text: t('platformExperimental') }) : null),
+  function stepHow(pane) {
+    pane.append(
+      h('h1', { tabIndex: -1, text: t('onbUseTitle') }),
+      h('p', { text: t('onbUseText') }),
+      points([
+        [t('onbUsePick'), t('onbUsePickText')],
+        [t('onbUseBrowse'), t('onbUseBrowseText')],
+        [t('onbUseCheck'), t('onbUseCheckText')],
+        [t('onbUsePause'), shortcut ? t('onbUsePauseText', [shortcut]) : t('onbUsePauseNone')]
+      ]));
+  }
+
+  // === Step 3: how it should behave ===
+
+  function prefRow({ iconName, title, desc, tag, value, patch }) {
+    return h('div', { class: 'onb-site' },
+      icon(iconName, 20),
+      h('span', { class: 'onb-site__name' },
+        h('span', null, title, tag ? h('span', { class: 'mg-tag', text: tag }) : null),
+        desc ? h('small', { text: desc }) : null),
       switchEl({
-        checked: state ? state.prefs.platforms[p.key] !== false : p.key !== 'youtubeMusic',
-        label: p.name,
+        checked: value, label: title,
         onChange: async (v) => {
-          await MG.sendMessage({ action: MSG.PREFS_SET, patch: { platforms: { [p.key]: v } } });
+          const r = await MG.sendMessage({ action: MSG.PREFS_SET, patch: patch(v) });
+          if (!r || !r.success) toast(t('uiSaveFailed'), { error: true });
           await load();
         }
-      }))));
-    pane.append(h('h1', { tabIndex: -1, text: t('onbWhereTitle') }), h('p', { text: t('onbWhereText') }), list);
+      }));
   }
 
-  // === Step 3: where it shows ===
-
-  function stepWhere(pane) {
-    const entry = (term, text) => h('div', null, h('dt', { text: term }), h('dd', { text }));
+  function stepBehaviour(pane) {
+    const prefs = state ? state.prefs : MG.schema.DEFAULT_PREFS;
+    const site = (key, iconName, title, tag) => prefRow({
+      iconName, title, tag, value: prefs.platforms[key] !== false, patch: (v) => ({ platforms: { [key]: v } })
+    });
     pane.append(
-      h('h1', { tabIndex: -1, text: t('onbSeeTitle') }),
-      h('p', { text: t('onbSeeText') }),
-      h('dl', { class: 'onb-where' },
-        entry(t('onbSeeIcon'), t('onbSeeIconText')),
-        entry(t('onbSeeBadge'), t('onbSeeBadgeText')),
-        entry(t('onbSeeReveal'), t('onbSeeRevealText')),
-        entry(t('onbSeeShortcut'), shortcut ? t('onbSeeShortcutText', [shortcut]) : t('onbSeeShortcutNone'))));
+      h('h1', { tabIndex: -1, text: t('onbPrefsTitle') }),
+      h('p', { text: t('onbPrefsText') }),
+      h('h2', { class: 'onb-sub', text: t('onbPrefsHow') }),
+      h('div', { class: 'onb-sites' },
+        prefRow({ iconName: 'search', title: t('prefSearchInYears'), desc: t('onbPrefSearchDesc'), value: prefs.searchInYears !== false, patch: (v) => ({ searchInYears: v }) }),
+        prefRow({ iconName: 'calendar', title: t('onbPrefYear'), desc: t('onbPrefYearDesc'), value: prefs.showYearBadge !== false, patch: (v) => ({ showYearBadge: v }) }),
+        prefRow({ iconName: 'check', title: t('onbPrefBadge'), desc: t('onbPrefBadgeDesc'), value: prefs.showStatusBadge !== false, patch: (v) => ({ showStatusBadge: v }) }),
+        prefRow({ iconName: 'eye', title: t('optMarkWatched'), desc: t('onbPrefWatchedDesc'), value: prefs.markWatched !== false, patch: (v) => ({ markWatched: v }) }),
+        prefRow({ iconName: 'youtube', title: t('optHideShorts'), desc: t('onbPrefShortsDesc'), value: prefs.cleanup.hideShorts === true, patch: (v) => ({ cleanup: { hideShorts: v } }) })),
+      h('h2', { class: 'onb-sub', text: t('onbPrefsSites') }),
+      h('div', { class: 'onb-sites' },
+        site('youtube', 'youtube', t('platformNameYouTube')),
+        site('soundcloud', 'cloud', t('platformNameSoundCloud')),
+        site('youtubeMusic', 'music', t('platformNameYouTubeMusic'), t('platformExperimental'))));
   }
 
   // === Example list ===
 
+  function isOut(year, range) {
+    return !!range && (year < range.min || year > range.max);
+  }
+
   function renderDemo() {
     const demo = clear($('demo'));
-    const range = { min: years.min, max: years.max };
-    const cut = DEMO.filter(d => d.year < range.min || d.year > range.max).length;
-    const label = format.yearSummary(range);
+    const range = period.range;
+    const cut = DEMO.filter(d => isOut(d.year, range)).length;
+    const label = range ? format.yearSummary(range) : t('rangeAny');
+    const tries = h('div', { class: 'mg-quick onb-demo__periods', role: 'group', aria: { label: t('onbDemoPeriods') } },
+      PERIODS.map((p, i) => h('button', {
+        type: 'button', text: p.label(), aria: { pressed: String(p === period) },
+        on: { click: () => { period = p; renderDemo(); $('demo').querySelectorAll('.onb-demo__periods button')[i].focus(); } }
+      })));
     demo.append(
       h('div', { class: 'onb-demo__head' },
         h('p', { class: 'onb-demo__title' }, t('onbDemoTitle'), h('small', { text: t('onbDemoSub') })),
-        h('span', { class: 'mg-band', text: label })),
+        h('span', { class: `mg-band${range ? '' : ' is-off'}`, text: label })),
+      tries,
       demoStripFor(range),
       h('ul', { class: 'onb-demo__list' }, DEMO.map(d => {
-        const out = d.year < range.min || d.year > range.max;
+        const out = isOut(d.year, range);
         return h('li', { class: `onb-demo__item${out ? ' is-cut' : ''}` },
           h('span', { class: 'onb-demo__thumb', aria: { hidden: true } }, h('i', { style: { background: d.color } })),
           h('div', null,
@@ -227,7 +189,7 @@
     const years = {};
     for (const d of DEMO) {
       const slot = years[d.year] || (years[d.year] = { kept: 0, hidden: 0, approx: 0 });
-      if (d.year < range.min || d.year > range.max) slot.hidden++; else slot.kept++;
+      if (isOut(d.year, range)) slot.hidden++; else slot.kept++;
     }
     const model = MGUI.insight.yearStripModel(years, range, new Date().getFullYear());
     if (demoStrip) demoStrip.mgUpdate(model); else demoStrip = MGUI.insight.yearStrip(model, { compact: true });

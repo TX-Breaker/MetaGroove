@@ -13,7 +13,7 @@ globalThis.MG = globalThis.MG || {};
 
 (() => {
 
-  const RULES = ['year', 'duration', 'include', 'exclude', 'hashtags'];
+  const RULES = ['year', 'duration', 'include', 'exclude', 'hashtags', 'kinds'];
 
   // { min, max } -> "2013" | "2013-2014" | "" (no date).
   function yearAttr(range) {

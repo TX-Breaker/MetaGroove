@@ -473,6 +473,9 @@ globalThis.MGUI = (() => {
       return n > 1 ? `${base} · ${match === 'all' ? t('filterHashtagsAll') : t('filterHashtagsAny')}` : base;
     },
     // One line describing a filter set: "Year 2011–2013 · Hide if it contains: 3 words".
+    kindsSummary(k) {
+      return [k.live && t('kindLive'), k.upcoming && t('kindUpcoming'), k.mixes && t('kindMixes')].filter(Boolean).join(', ') || '–';
+    },
     filtersSummary(f) {
       if (!f) return t('filtersSummaryNone');
       const parts = [];
@@ -482,6 +485,7 @@ globalThis.MGUI = (() => {
       if (f.exclude && f.exclude.enabled && f.exclude.terms.length) parts.push(`${t('filterExclude')}: ${format.countWords(f.exclude.terms.length)}`);
       if (f.alwaysShowChannels && f.alwaysShowChannels.enabled && f.alwaysShowChannels.channels.length) parts.push(`${t('filterAlways')}: ${format.countChannels(f.alwaysShowChannels.channels.length)}`);
       if (f.hashtags && f.hashtags.enabled && f.hashtags.tags.length) parts.push(`${t('filterHashtags')}: ${format.countTags(f.hashtags.tags.length, f.hashtags.match)}`);
+      if (f.kinds && f.kinds.enabled) parts.push(t('kindsSummary', [format.kindsSummary(f.kinds)]));
       return parts.length ? parts.join(' · ') : t('filtersSummaryNone');
     },
     date(ms) {
@@ -495,7 +499,14 @@ globalThis.MGUI = (() => {
     }
   };
 
+  // Every video id in a YouTube history file (Google Takeout, JSON or HTML):
+  // JSON writes "=" as \u003d.
+  function watchedIds(text) {
+    return [...new Set([...String(text || '').matchAll(/youtube\.com\/watch\?v(?:=|\\u003d)([\w-]{11})/gi)].map(m => m[1]))];
+  }
+
   return {
+    watchedIds,
     ICONS, icon, h, append, clear,
     switchEl, setSwitch, segmented, radioCards, wireRadioGroup,
     chipInput, durationRange, DURATION_STEPS,

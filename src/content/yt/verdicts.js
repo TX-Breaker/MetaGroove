@@ -26,7 +26,7 @@ MG.yt.createVerdicts = function (ctx) {
   let channelKey = null;
 
   function computeFingerprint() {
-    return JSON.stringify(ctx.getEffective()?.filters || {});
+    return JSON.stringify(ctx.activeFilters());
   }
 
   function remember(videoId, verdict) {

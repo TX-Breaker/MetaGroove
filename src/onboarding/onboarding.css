@@ -1,7 +1,7 @@
-/* MetaGroove welcome: three short steps on the left, and on the right an
-   example channel list, topped by its year strip, that reacts to the years
-   being picked: the first thing a new user learns is the strip they will
-   see in the popup. Always skippable. */
+/* MetaGroove welcome: three short steps on the left (what it does, how you
+   use it, how it should behave), and on the right an example channel whose
+   periods can be tried without saving anything, topped by the same year strip
+   the popup shows. Always skippable. */
 
 .onb-head { background: var(--mg-surface); color: var(--mg-text); box-shadow: 0 1px 0 var(--mg-border); }
 .onb-head .mg-logo { border-radius: 8px; }
@@ -13,6 +13,8 @@
 .onb-brand { display: flex; align-items: center; gap: 10px; margin: 0; }
 .onb-bar .mg-wordmark { font-size: var(--mg-fs-xl); }
 .onb-count { margin: 0; font: 600 var(--mg-fs-md)/1 var(--mg-font); color: var(--mg-text-muted); font-variant-numeric: tabular-nums; }
+.onb-demo__periods { padding: 0 16px 12px; }
+.onb-demo .mg-band.is-off { background: var(--mg-sunken); color: var(--mg-text-muted); }
 .onb-demo__strip { padding: 12px 16px 6px; border-bottom: 1px solid var(--mg-border); }
 
 
@@ -27,16 +29,14 @@
 .onb-step h1 { margin: 0; font: 700 40px/1.05 var(--mg-font); outline: none; }
 .onb-step > p { margin: 0; color: var(--mg-text-muted); font-size: var(--mg-fs-lg); line-height: 1.55; max-width: 46ch; }
 
-.onb-years { display: grid; gap: 12px; padding: 18px 0; border-block: 1px solid var(--mg-border); }
-.onb-years__fields { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.onb-years__fields label { font-size: var(--mg-fs-md); color: var(--mg-text-muted); }
-.onb-years__fields .mg-input { width: 104px; height: 44px; font: 600 26px/1 var(--mg-font-strip); font-stretch: semi-condensed; font-variant-numeric: tabular-nums; }
-
 .onb-sites { display: grid; border-block: 1px solid var(--mg-border); }
 .onb-site { display: flex; align-items: center; gap: 12px; min-height: 56px; }
 .onb-site + .onb-site { border-top: 1px solid var(--mg-border); }
 .onb-site > .mg-ic { color: var(--mg-text-muted); }
-.onb-site__name { flex: 1; display: flex; gap: 8px; align-items: center; font-size: var(--mg-fs-md); font-weight: 600; }
+.onb-site__name { flex: 1; min-width: 0; padding: 9px 0; font-size: var(--mg-fs-md); font-weight: 600; }
+.onb-site__name .mg-tag { margin-left: 8px; }
+.onb-site__name small { display: block; margin-top: 1px; font-size: var(--mg-fs-sm); font-weight: 400; line-height: 1.4; color: var(--mg-text-muted); }
+.onb-sub { margin: 4px 0 -8px; font: 650 var(--mg-fs-md)/1.3 var(--mg-font); }
 
 .onb-where { display: grid; margin: 0; border-block: 1px solid var(--mg-border); }
 .onb-where > div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 13px 0; }

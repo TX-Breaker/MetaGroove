@@ -13,7 +13,6 @@ globalThis.MG = globalThis.MG || {};
     // Contract §5.2
     STATE_GET: 'state/get',
     FILTERS_SET: 'filters/set',
-    SCOPE_SET: 'scope/set',
     PRESET_SAVE: 'preset/save',
     PRESET_APPLY: 'preset/apply',
     PRESET_RENAME: 'preset/rename',
@@ -37,6 +36,10 @@ globalThis.MG = globalThis.MG || {};
     SECRETS_SET: 'secrets/set',
     APIKEY_VERIFY: 'apikey/verify',
     YEAR_REMEMBER: 'year/remember',     // content → background: cache a year found from the page
+    WATCHED_CHECK: 'watched/check',     // content → background: which of these videos were watched
+    WATCHED_ADD: 'watched/add',
+    WATCHED_STATS: 'watched/stats',
+    WATCHED_CLEAR: 'watched/clear',
 
     // Pre-contract actions that still have callers. Everything else speaks
     // the contract above.

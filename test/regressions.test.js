@@ -51,7 +51,7 @@ function background({ data = {}, delays = [], failReads = 0, failWrites = 0, tab
   };
   const sandbox = { chrome, console, setTimeout, clearTimeout, URL, fetch: async (u) => { log.fetches.push(String(u)); return { ok: false }; } };
   vm.createContext(sandbox);
-  const files = ['shared/platform.js', 'shared/messages.js', 'shared/schema.js', 'shared/i18n.js', 'shared/innertube.js', 'background/store.js'];
+  const files = ['shared/platform.js', 'shared/messages.js', 'shared/schema.js', 'shared/i18n.js', 'shared/innertube.js', 'background/store.js', 'background/watched.js'];
   if (worker) files.push('background/service-worker.js');
   files.forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), sandbox));
   const send = (message, url = 'chrome-extension://mg/options/options.html') =>
@@ -69,7 +69,7 @@ async function saved(change) {
 // === Store ===
 
 test('store: storage that cannot be read never turns into an empty state', async () => {
-  const data = await saved(async (s) => { await s.setFilters({ filters: YEAR(2012, 2014) }); await s.presetSave({ name: 'Mine', filters: YEAR(2012, 2014) }); });
+  const data = await saved(async (s) => { await s.setFilters({ tabId: 1, filters: YEAR(2012, 2014) }); await s.presetSave({ name: 'Mine', filters: YEAR(2012, 2014) }); });
   const once = background({ data, failReads: 1 });
   await once.store.ensureState();
   assert.equal(once.store.state.presets.length, 1, 'one failed read is retried');
@@ -83,23 +83,24 @@ test('store: a change that cannot be saved is reported and undone', async () => 
   const b = background({ data: await saved(), failWrites: 0 });
   await b.store.ensureState();
   const broken = background({ data: b.data, failWrites: 2 });
-  const r = await broken.store.setFilters({ filters: YEAR(2012, 2014) });
+  const r = await broken.store.setFilters({ tabId: 1, filters: YEAR(2012, 2014) });
   assert.deepEqual(copy(r), { success: false, error: 'storage' });
   assert.equal(broken.store.state.global.filters.year.enabled, false);
+  assert.equal(broken.store.effectiveFor(1).enabled, false);
 });
 
 test('store: a full storage gives up the caches before the settings', async () => {
   const data = await saved();
   data.metagroove_video_dates = { a: 1 };
   const b = background({ data, failWrites: 1 });
-  assert.equal((await b.store.setFilters({ filters: YEAR(2012, 2014) })).success, true);
+  assert.equal((await b.store.setFilters({ tabId: 1, filters: YEAR(2012, 2014) })).success, true);
   assert.equal('metagroove_video_dates' in data, false);
 });
 
 test('store: messages that wake the background together do not lose changes', async () => {
   const b = background({ data: await saved(), delays: [1, 40, 1, 40] });
   await Promise.all([
-    b.store.setFilters({ filters: YEAR(2012, 2014) }), b.store.describe(1),
+    b.store.setFilters({ tabId: 1, filters: YEAR(2012, 2014) }), b.store.describe(1),
     b.store.setPrefs({ theme: 'dark' }), b.store.presetSave({ name: 'A', filters: {} })
   ]);
   const s = b.data[KEY];
@@ -116,7 +117,7 @@ test('store: the same filters again reach no page, and no tab is ever reloaded',
 });
 
 test('store: per-tab filters go with the tab, the session and never into a backup', async () => {
-  const data = await saved((s) => s.setScope({ tabId: 7, scope: 'tab' }));
+  const data = await saved((s) => s.setFilters({ tabId: 7, enabled: true, filters: YEAR(2012, 2014) }));
   assert.deepEqual(Object.keys(data[KEY].tabOverrides), ['7']);
   const asleep = background({ data: copy(data) });
   await asleep.store.onTabRemoved(7);
@@ -191,7 +192,7 @@ function verdictCache(data, filters = { a: 1 }) {
   } } } };
   vm.createContext(sandbox);
   ['shared/platform.js', 'content/yt/verdicts.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), sandbox));
-  const v = sandbox.MG.yt.createVerdicts({ getEffective: () => ({ filters }), log() {} });
+  const v = sandbox.MG.yt.createVerdicts({ activeFilters: () => filters, log() {} });
   v.refreshFingerprint();
   v.channelKey = '@A';
   return v;
@@ -229,16 +230,16 @@ class Card {
   remove() { this.isConnected = false; }
 }
 
-async function pageWith(cards, { startScan } = {}) {
+async function pageWith(cards, { startScan, enabled = true, labels = false } = {}) {
   let handle; const windowEvents = {}; const page = { cards };
   const root = new Card();
   const sandbox = {
     console, setTimeout, clearTimeout, setInterval: () => 0, Node: { ELEMENT_NODE: 1 }, location: { href: 'one', pathname: '/' },
     MutationObserver: class { observe() {} }, requestAnimationFrame: (f) => f(), matchMedia: () => ({ matches: true }),
-    document: { documentElement: root, body: root, head: root, hidden: false, getElementById: () => null, querySelectorAll: () => page.cards },
+    document: { documentElement: root, body: root, head: root, hidden: false, getElementById: () => null, querySelectorAll: () => page.cards, addEventListener() {}, referrer: '' },
     window: { addEventListener: (n, f) => { windowEvents[n] = f; } }
   };
-  const state = { effective: { enabled: true, filters: null }, prefs: { theme: 'auto', showYearBadge: true, filterSidebar: true } };
+  const state = { effective: { enabled, filters: null }, prefs: { theme: 'auto', showYearBadge: true, filterSidebar: true } };
   sandbox.chrome = { runtime: { lastError: null, onMessage: { addListener: (f) => { handle = f; } },
     sendMessage: (m, cb) => cb(m.action === 'state/get' ? { success: true, ...state } : { success: true }) } };
   vm.createContext(sandbox);
@@ -248,7 +249,7 @@ async function pageWith(cards, { startScan } = {}) {
   let judged = 0; let rt;
   const budget = sandbox.MG.yt.createDomBudget({ counters: { scanned: 0 }, PRUNE_THRESHOLD: 1e9, isScanning: () => false, get runtime() { return rt; } });
   rt = sandbox.MG.createFilterRuntime({
-    platform: 'test', selectors: 'x', extract: (n) => { judged++; return { title: n.title, channel: '' }; },
+    platform: 'test', selectors: 'x', readsWhenOff: () => labels, extract: (n) => { judged++; return { title: n.title, channel: '' }; },
     hide: (n) => budget.hideVideo(n), show: (n) => budget.showVideo(n),
     navigationEvents: ['nav'], onNavigate: () => budget.resetMemoryState(), scan: { start: startScan || (() => true), stop() {} }
   });
@@ -288,6 +289,18 @@ test('cards: a visible one is never pruned; counts start over on a new page', as
   p.page.cards = [];
   p.navigate('three');
   assert.equal(p.ask({ action: 'page/context' }).stats.hidden, 0);
+});
+
+test('cards: a tab that is off hides nothing, and reads cards only for the year labels', async () => {
+  const quiet = await pageWith([new Card('bad song')], { enabled: false });
+  assert.equal(quiet.judged(), 0);
+  const p = await pageWith([new Card('bad song')], { enabled: false, labels: true });
+  assert.equal(p.judged(), 1);
+  assert.equal(p.page.cards[0].style.display, '');
+  p.ask({ action: 'state/changed', effective: { ...p.state.effective, enabled: true }, prefs: p.state.prefs });
+  assert.equal(p.page.cards[0].style.display, 'none');
+  p.ask({ action: 'state/changed', effective: p.state.effective, prefs: p.state.prefs });
+  assert.equal(p.page.cards[0].style.display, '');
 });
 
 test('search: one with nothing to search for does not stay "running"', async () => {

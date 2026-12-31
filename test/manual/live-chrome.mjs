@@ -61,6 +61,8 @@ const REJECT = `(() => { const b = [...document.querySelectorAll('button, input[
 async function consent(sid, url) {
   const c = await evalIn(sid, REJECT);
   if (c === 'rejected') { await wait(5000); if (!(await evalIn(sid, 'location.href')).startsWith(url.slice(0, 25))) { await send('Page.navigate', { url }, sid); await wait(4000); } }
+  await evalIn(ext, 'turnOn()');
+  await wait(1500);
   return c;
 }
 
@@ -73,9 +75,14 @@ await wait(2500);
 const ext = await open(`${base}/options/options.html`, 800, 600, 1500);
 await evalIn(ext, `(async () => {
   const s = await chrome.runtime.sendMessage({ action: 'state/get' });
-  const f = JSON.parse(JSON.stringify(s.global.filters));
+  const f = JSON.parse(JSON.stringify(s.lastFilters));
   f.year = { ...f.year, enabled: true, min: 2010, max: 2014, includeUnknown: false };
-  await chrome.runtime.sendMessage({ action: 'filters/set', scope: 'global', filters: f });
+  // Filters belong to a tab: turnOn() switches on every tab of the sites.
+  globalThis.turnOn = async () => {
+    const tabs = await chrome.tabs.query({ url: ['*://*.youtube.com/*', '*://*.soundcloud.com/*', '*://soundcloud.com/*'] });
+    for (const t of tabs) await chrome.runtime.sendMessage({ action: 'filters/set', tabId: t.id, filters: f, enabled: true });
+    return tabs.length;
+  };
   await chrome.runtime.sendMessage({ action: 'prefs/set', patch: { platforms: { youtubeMusic: true } } });
   return 1;
 })()`);

@@ -1,7 +1,7 @@
 {
   "name": "metagroove",
-  "version": "3.1.1",
-  "description": "Advanced music filtering for YouTube, YouTube Music & SoundCloud",
+  "version": "3.2.0",
+  "description": "Go back to the years you pick on YouTube and SoundCloud",
   "private": true,
   "scripts": {
     "build": "node scripts/build.js all",

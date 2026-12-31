@@ -40,7 +40,8 @@ const SHARED_BACKGROUND_SCRIPTS = [
 // Background-only modules after the shared ones.
 const BACKGROUND_SCRIPTS = [
   ...SHARED_BACKGROUND_SCRIPTS,
-  'background/store.js'
+  'background/store.js',
+  'background/watched.js'
 ];
 
 // In-page styles: the UI MetaGroove draws inside YouTube / SoundCloud lives in

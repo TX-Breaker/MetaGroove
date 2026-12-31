@@ -36,30 +36,10 @@ MG.yt.createChips = function (ctx) {
                   chip.getAttribute('aria-current') === 'true' ||
                   button?.getAttribute('aria-selected') === 'true' ||
                   !!chip.querySelector('[aria-selected="true"]'),
-        // A bare .click() is often ignored: these controls listen for the
-        // pointer sequence, not just the final click event. Send the whole
-        // gesture, to every plausible target, and let the caller check whether
-        // the selection actually moved.
-        click() {
-          const targets = [
-            button,
-            chip.querySelector('.ytChipShapeChip'),
-            chip.querySelector('yt-touch-feedback-shape'),
-            chip
-          ].filter(Boolean);
-
-          for (const target of targets) {
-            const init = { bubbles: true, cancelable: true, composed: true, view: window };
-            try {
-              target.dispatchEvent(new PointerEvent('pointerdown', init));
-              target.dispatchEvent(new MouseEvent('mousedown', init));
-              target.dispatchEvent(new PointerEvent('pointerup', init));
-              target.dispatchEvent(new MouseEvent('mouseup', init));
-            } catch (e) { /* PointerEvent may be unavailable */ }
-            if (typeof target.click === 'function') target.click();
-            else target.dispatchEvent(new MouseEvent('click', init));
-          }
-        },
+        // One press, on one element. Pressing the button and everything around
+        // it made YouTube load the same list three times over (measured on its
+        // own chip component, December 2026).
+        click() { (button || chip).click(); },
         hide() { chip.style.display = 'none'; }
       };
     });
@@ -114,8 +94,10 @@ MG.yt.createChips = function (ctx) {
   // === Watch sidebar: "Related videos" chip ===
   // YouTube's sidebar carries a row of feed chips (All / From <channel> /
   // Related videos / For you / ...). Selecting "Related videos" is still the
-  // cheapest way to cut algorithmic noise, so exploration mode does it again —
-  // the panel above and this selection solve different halves of the problem.
+  // cheapest way to cut algorithmic noise. It is not a filter: like the year
+  // labels it works in every tab, also where the filters are off, and it does
+  // not depend on the suggestions panel. Its one switch is
+  // prefs.exploration.autoSelectRelatedChip.
   //
   // The chips are session-dependent: they do not render for every visitor, and
   // they appear after the sidebar has settled, so this retries for a while and
@@ -152,7 +134,10 @@ MG.yt.createChips = function (ctx) {
     'video liên quan'                                  // vi
   ];
 
+  const MAX_PRESSES = 3;
   let relatedChipVideoId = null;
+  let relatedRow = '';
+  let relatedPresses = 0;
 
   // Scope, not tag names, is what broke this before. The chip row is a
   // yt-chip-cloud-chip-renderer set inside an iron-selector[role="tablist"]
@@ -196,15 +181,24 @@ MG.yt.createChips = function (ctx) {
     relatedChipVideoId = null;
   }
 
+  const wantsRelated = () => ctx.getPrefs()?.exploration?.autoSelectRelatedChip !== false;
+
+  // A chip the user picks wins until the next video.
+  function onUserClick(event) {
+    if (!event.isTrusted || location.pathname !== '/watch') return;
+    const chip = event.target.closest?.('yt-chip-cloud-chip-renderer, chip-view-model, [role="tab"]');
+    if (chip && watchChips().some(c => c.el === chip || c.el.contains(chip) || chip.contains(c.el))) {
+      relatedChipVideoId = new URLSearchParams(location.search).get('v');
+    }
+  }
+
   function selectRelatedChip() {
-    const effective = ctx.getEffective();
-    const prefs = ctx.getPrefs();
-    if (!effective?.enabled || prefs?.exploration?.enabled === false) return false;
-    if (prefs?.exploration?.autoSelectRelatedChip === false) return false;
+    if (!wantsRelated()) return false;
     if (location.pathname !== '/watch') return false;
 
     const videoId = new URLSearchParams(location.search).get('v');
-    if (!videoId || relatedChipVideoId === videoId) return false;
+    if (!videoId) return false;
+    if (relatedChipVideoId === videoId) return true;
 
     const chips = watchChips();
     if (!chips.length) return false;
@@ -230,6 +224,13 @@ MG.yt.createChips = function (ctx) {
       return true;
     }
 
+    // The row is drawn in steps: press it once it has stopped changing, and
+    // never keep pressing one that does not answer.
+    const row = chips.map(c => c.text).join('|');
+    if (row !== relatedRow) { relatedRow = row; return false; }
+    if (relatedPresses >= MAX_PRESSES) return true;
+    relatedPresses++;
+
     ctx.log(`selecting "${target.text}" chip`);
     target.click();
 
@@ -252,7 +253,9 @@ MG.yt.createChips = function (ctx) {
   let relatedTimer = null;
   function watchRelatedChip() {
     clearInterval(relatedTimer);   // one watcher, for the video on screen
-    if (location.pathname !== '/watch') return;
+    relatedRow = '';
+    relatedPresses = 0;
+    if (location.pathname !== '/watch' || !wantsRelated()) return;
     // The row can render well after the rest of the sidebar, and a click that
     // does not take needs another go, so this runs for a while rather than a
     // fixed handful of tries.
@@ -262,6 +265,8 @@ MG.yt.createChips = function (ctx) {
       if (selectRelatedChip()) clearInterval(timer);
     }, 1000);
   }
+
+  document.addEventListener('click', onUserClick, true);
 
   return {
     getChips,

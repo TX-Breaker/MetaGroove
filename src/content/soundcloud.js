@@ -26,6 +26,8 @@
   // never judged, whatever the filters say.
   const HERO_SELECTOR = '.fullHero, .fullListenHero, .fullHero__foreground, .fullListenHero__foreground, .l-listen-hero';
 
+  const SET_ROW_SELECTOR = 'li.compactTrackList__item, li.trackList__item';
+
   const DISCOVERY_INTERVAL_MS = 2000;
 
   // === Global CSS for hidden tracks ===
@@ -93,7 +95,7 @@
         title,
         channel: artist,
         duration,
-        yearRange: extractYearRange(trackNode),
+        yearRange: extractYearRange(trackNode) || setYearRange(trackNode),
         hashtags: extractHashtags(trackNode)
       };
     } catch (error) {
@@ -123,6 +125,16 @@
       if (range) return range;
     }
     return null;
+  }
+
+  // The rows of a set's own list carry no date: they take the one shown by the
+  // card or the page header of the set. Judged on their own they all counted as
+  // "no date found", which left a set of the chosen years with an empty list.
+  function setYearRange(trackNode) {
+    if (!trackNode.matches(SET_ROW_SELECTOR)) return null;
+    const set = trackNode.closest('.soundList__item') || document.querySelector(HERO_SELECTOR);
+    const year = parseInt(set?.querySelector('time[datetime]')?.getAttribute('datetime'), 10);
+    return year ? { min: year, max: year, exact: true } : null;
   }
 
   function extractHashtags(trackNode) {
@@ -193,8 +205,8 @@
       if (!container) return;   // a title on its own is not a list item
       node = container;
     }
-    // A side-column badge fills its list item: judge the item, once.
-    if (node.classList.contains('soundBadge')) node = node.closest('li') || node;
+    // A side-column badge or a set row fills its list item: judge the item, once.
+    if (node.classList.contains('soundBadge') || node.classList.contains('trackItem')) node = node.closest('li') || node;
     if (node.closest(HERO_SELECTOR) || node.querySelector(HERO_SELECTOR)) return;
 
     if (node.dataset.mgRev === String(rt.revision)) return;

@@ -216,9 +216,28 @@ MG.yt.createExtract = function () {
     return link.getAttribute('href') ? [text] : text.split(NAME_SEPARATOR).filter(Boolean);
   }
 
+  // What is not a finished video: 'live', 'upcoming' (premieres and scheduled
+  // streams), 'mix', or null. Read from ids, classes and attributes, never
+  // from words, which change with the page's language. A recorded stream is a
+  // normal video.
+  const LIVE_BADGES = '.ytBadgeShapeThumbnailLive, .ytBadgeShapeLive, [overlay-style="LIVE"]';
+
+  function extractKind(container, videoId) {
+    if (/^RD/.test(videoId || '')) return 'mix';
+    const onCard = (el) => !el.closest('yt-avatar-shape, yt-decorated-avatar-view-model, #channel-thumbnail, #channel-info');
+    if ([...container.querySelectorAll(LIVE_BADGES)].some(onCard)) return 'live';
+    if (container.querySelector('[overlay-style="UPCOMING"]')) return 'upcoming';
+    // A thumbnail badge holds the length; one without a digit on a video that
+    // is neither live nor a Short says it has not started yet.
+    if (container.querySelector('a[href*="/shorts/"]')) return null;
+    const badges = [...container.querySelectorAll('.ytBadgeShapeThumbnailBadge')].map(el => el.textContent.trim()).filter(Boolean);
+    return badges.length && !badges.some(text => /\p{N}/u.test(text)) ? 'upcoming' : null;
+  }
+
   function extractData(container, videoId) {
     return {
       videoId,
+      kind: extractKind(container, videoId),
       title: extractTitle(container),
       channel: extractChannel(container),
       yearRange: extractYearRange(container),
@@ -239,6 +258,7 @@ MG.yt.createExtract = function () {
     extractChannel,
     extractYearRange,
     extractDuration,
+    extractKind,
     metadataText,
     ownerNames,
     extractData

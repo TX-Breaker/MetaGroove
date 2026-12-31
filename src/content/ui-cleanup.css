@@ -19,6 +19,17 @@ html[data-mg-no-shorts] yt-tab-shape[tab-title="Shorts"] {
   display: none !important;
 }
 
+/* The end of a YouTube video: its wall of suggestions and the video cards
+   laid over the last seconds come from any year and carry no readable date.
+   On while suggestions are filtered (content/yt/up-next.js). */
+html[data-mg-no-endscreen] .ytp-endscreen-content,
+html[data-mg-no-endscreen] .ytp-fullscreen-grid,
+html[data-mg-no-endscreen] .ytp-modern-videowall-still,
+html[data-mg-no-endscreen] .ytp-ce-video,
+html[data-mg-no-endscreen] .ytp-ce-playlist {
+  display: none !important;
+}
+
 /* SoundCloud reposts: on a profile the line "Reposted by …" sits in the
    track title; in the stream the item carries a repost context. */
 html[data-mg-no-reposts] .soundList__item:has(.soundTitle__info .sc-ministats-reposts),

@@ -385,6 +385,14 @@ Object.assign(globalThis.MG, (() => {
       if (filters.alwaysShowChannels.channels.some(term => names.some(name => name.includes(term)))) return none;
     }
 
+    // Before the year: these cards carry no date, and "live" explains more
+    // than "no date".
+    if (filters.kinds?.enabled && data.kind) {
+      if (data.kind === 'live' && filters.kinds.live) return { hidden: true, ruleId: 'kinds', detail: MG.t('mgReasonLive') };
+      if (data.kind === 'upcoming' && filters.kinds.upcoming) return { hidden: true, ruleId: 'kinds', detail: MG.t('mgReasonUpcoming') };
+      if (data.kind === 'mix' && filters.kinds.mixes) return { hidden: true, ruleId: 'kinds', detail: MG.t('mgReasonMix') };
+    }
+
     if (filters.year?.enabled) {
       const candidates = yearCandidates(data);
       // max null = "up to the current year", evaluated now, never frozen.

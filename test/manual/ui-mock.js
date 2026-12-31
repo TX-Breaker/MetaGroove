@@ -55,11 +55,12 @@
     include: { enabled: false, terms: [] },
     exclude: { enabled: true, terms: ['reaction', 'live', '1 hour'] },
     alwaysShowChannels: { enabled: false, channels: [] },
-    hashtags: { enabled: false, tags: [], match: 'any' }
+    hashtags: { enabled: false, tags: [], match: 'any' },
+    kinds: { enabled: false, live: true, upcoming: true, mixes: true }
   });
   const baseState = () => ({
     schema: 3,
-    global: { enabled: true, filters: baseFilters() },
+    global: { filters: baseFilters() },
     tabOverrides: {},
     presets: [
       { id: 'p1', name: 'Dubstep 2011–13', filters: { ...baseFilters(), year: { enabled: true, min: 2011, max: 2013, includeUnknown: false } }, updatedAt: Date.UTC(YEAR, 8, 12) },
@@ -89,7 +90,7 @@
     'channel-idle': { url: 'https://www.youtube.com/@virtualriot/videos', context: ctx({}) },
     'channel-running': { url: 'https://www.youtube.com/@virtualriot/videos', context: ctx({ stats: { scanned: 1240, hidden: 211, pruned: 0 }, scan: { state: 'running', mode: 'full', progress: 1240, stopReason: '', partial: false } }) },
     'channel-partial': {
-      url: 'https://www.youtube.com/@monstercat/videos', override: true,
+      url: 'https://www.youtube.com/@monstercat/videos',
       context: ctx({ page: { channelName: 'Monstercat', channelKey: '@monstercat' }, stats: { scanned: 3512, hidden: 2980, pruned: 1240 }, scan: { state: 'stopped', mode: 'full', progress: null, stopReason: 'memory', partial: true } })
     },
     'channel-stale': { url: 'https://www.youtube.com/@virtualriot/videos', context: ctx({ stats: { scanned: 412, hidden: 38, pruned: 0 }, scan: { state: 'stale', mode: 'full', progress: null, stopReason: '', partial: false } }) },
@@ -109,8 +110,7 @@
   const TAB_ID = 7;
   const activeTab = { id: TAB_ID, url: scenario.url, title: 'Tab', active: true };
   const state = baseState();
-  if (scenario.override) state.tabOverrides[String(TAB_ID)] = { enabled: true, filters: baseFilters() };
-  if (scenario.paused) state.global.enabled = false;
+  if (!scenario.paused && !scenario.fresh) state.tabOverrides[String(TAB_ID)] = { enabled: true, filters: baseFilters() };
   if (scenario.fresh) {
     state.global.filters = { ...baseFilters(), year: { enabled: false, min: 2010, max: null, includeUnknown: false }, exclude: { enabled: false, terms: [] } };
     state.presets = [];
@@ -119,7 +119,7 @@
 
   // === Shared storage ===
 
-  const storageData = { metagroove_state_v3: state, metagroove_video_dates: { a: { year: 2013, fetchedAt: Date.now() }, b: { year: 2014, fetchedAt: Date.now() } } };
+  const storageData = { metagroove_state_v3: state, metagroove_watched: { v: 1, ids: 'dQw4w9WgXcQjNQXAC9IVRw' }, metagroove_video_dates: { a: { year: 2013, fetchedAt: Date.now() }, b: { year: 2014, fetchedAt: Date.now() } } };
   const pick = (keys) => {
     if (keys == null) return JSON.parse(JSON.stringify(storageData));
     const out = {};
@@ -181,7 +181,7 @@
   }
   if (content && content.stats) {
     content.catalogue = buildCatalogue(content.stats.scanned - (content.stats.pruned || 0), content.stats.hidden - (content.stats.pruned || 0));
-    evaluateCatalogue(scenario.override ? baseFilters() : state.global.filters);
+    evaluateCatalogue(scenario.fresh ? state.global.filters : baseFilters());
   }
 
   function contentHandle(message) {
@@ -205,7 +205,7 @@
   const bgListeners = [];
   const noopEvent = { addListener() {} };
   const bgChrome = {
-    runtime: { lastError: null, onMessage: { addListener: fn => bgListeners.push(fn) }, onInstalled: noopEvent, getURL: p => `/src/${p}`, getManifest: () => manifest },
+    runtime: { lastError: null, onMessage: { addListener: fn => bgListeners.push(fn) }, onInstalled: noopEvent, onStartup: noopEvent, getURL: p => `/src/${p}`, getManifest: () => manifest },
     storage,
     i18n,
     tabs: {
@@ -213,7 +213,7 @@
       sendMessage(tabId, message, cb) { deliverToContent(message, cb, bgChrome); },
       reload(tabId) { log.reloaded.push(tabId); return Promise.resolve(); },
       create(opts) { log.created.push(opts.url); return Promise.resolve({ id: 99 }); },
-      onRemoved: noopEvent, onCreated: noopEvent
+      onRemoved: noopEvent, onCreated: noopEvent, onReplaced: noopEvent
     },
     commands: { onCommand: noopEvent },
     action: { setBadgeText() {}, setBadgeBackgroundColor() {}, openPopup() { log.openPopup++; return Promise.resolve(); } },
@@ -237,7 +237,7 @@
 
   const BG_FILES = [
     'shared/platform.js', 'shared/messages.js', 'shared/schema.js', 'shared/i18n.js',
-    'shared/innertube.js', 'background/store.js', 'background/service-worker.js'
+    'shared/innertube.js', 'background/store.js', 'background/watched.js', 'background/service-worker.js'
   ];
   for (const file of BG_FILES) {
     const code = syncGet(`/src/${file}`) + `\n//# sourceURL=mg-background/${file}`;
@@ -261,7 +261,7 @@
         log.sent.push(message);
         let answered = false;
         const respond = (r) => { if (answered) return; answered = true; setTimeout(() => cb && cb(r), 1); };
-        const sender = { id: 'metagroove-mock', url: location.href };
+        const sender = { id: 'metagroove-mock', url: `/src/${location.pathname}` };   // one of MetaGroove's own pages
         let async = false;
         for (const fn of bgListeners) {
           if (fn(message, sender, respond) === true) async = true;

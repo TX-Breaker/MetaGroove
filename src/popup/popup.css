@@ -54,6 +54,7 @@ body { background: var(--mg-bg); }
   display: grid; gap: 10px; padding: 10px 12px;
   background: var(--mg-surface-2); border-radius: var(--mg-r);
 }
+.pp-ask { margin: 0; font-weight: 650; }
 .pp-strip { min-height: 20px; }
 .pp-none { margin: 4px 0; font-weight: 600; color: var(--mg-text-muted); }
 .pp-meta { margin: -4px 0 0; font-size: var(--mg-fs-sm); color: var(--mg-text-muted); font-variant-numeric: tabular-nums; }
@@ -122,6 +123,8 @@ body { background: var(--mg-bg); }
 .pp-fields .mg-input { width: 84px; font: 650 var(--mg-fs-lg)/1 var(--mg-font); font-variant-numeric: tabular-nums; }
 .pp-readout-line { margin: -2px 0 0; font: 650 var(--mg-fs-lg)/1 var(--mg-font); font-variant-numeric: tabular-nums; }
 .pp-na { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--mg-fs-sm); color: var(--mg-text-muted); }
+.pp-only-here { display: flex; align-items: flex-start; gap: 6px; margin: 0; }
+.pp-only-here .mg-icon, .pp-only-here svg { flex: none; margin-top: 2px; }
 
 .pp-scope { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
 .pp-scope__label { font-size: var(--mg-fs-sm); color: var(--mg-text-muted); }

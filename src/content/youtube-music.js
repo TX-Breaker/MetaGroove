@@ -58,6 +58,15 @@
     return null;
   }
 
+  // Album and single cards play nothing by themselves: no video id, only the
+  // page of the release and its year under the title ("2024", "Single • 2024").
+  function extractRelease(container) {
+    const href = container.querySelector('a[href*="browse/MPRE"]')?.getAttribute('href');
+    const subtitle = container.querySelector('.subtitle')?.textContent.trim() || '';
+    const year = subtitle.match(/(?:^|[•·]\s*)((?:19|20)\d{2})$/);
+    return href && year ? { id: href.split('browse/')[1], year: Number(year[1]) } : null;
+  }
+
   function extractTitle(container) {
     const titleFlexCol = container.querySelector(
       '.flex-columns .title-column yt-formatted-string a, .flex-columns yt-formatted-string.title a'
@@ -212,11 +221,13 @@
 
   function processTrackNode(trackNode) {
     try {
-      if (!rt.effective || !rt.effective.enabled) return;
+      if (!rt.judging()) return;
       // What the search box suggests while typing is not part of the page.
       if (trackNode.closest('ytmusic-search-box, ytmusic-search-suggestions-section')) return;
 
-      const trackId = extractTrackId(trackNode);
+      let trackId = extractTrackId(trackNode);
+      const release = trackId ? null : extractRelease(trackNode);
+      if (release) trackId = release.id;
       if (!trackId) return;
 
       const rev = String(rt.revision);
@@ -230,16 +241,18 @@
         ytmStats.scanned++;
       }
 
-      const trackData = extractTrackData(trackNode, trackId);
+      const trackData = release
+        ? { title: trackNode.querySelector('.title')?.textContent.trim().toLowerCase() || '', channel: '', duration: null, year: release.year }
+        : extractTrackData(trackNode, trackId);
 
       // Fallback: ask the background to resolve the year from youtube.com.
       // Only worth it when the year matters (filter on or badges on).
       if (!trackData.year &&
-          (rt.effective.filters.year?.enabled || rt.prefs?.showYearBadge)) {
+          (rt.activeFilters().year.enabled || rt.prefs?.showYearBadge)) {
         yearResolver.queueResolve(trackId);
       }
 
-      const result = MG.evaluate(trackData, rt.effective.filters);
+      const result = MG.evaluate(trackData, rt.activeFilters());
       if (result.hidden) {
         rt.markHidden(trackNode, result, MG.yearCandidates(trackData));
       } else {
@@ -264,7 +277,7 @@
       for (const node of document.querySelectorAll(`[data-mg-vid="${CSS.escape(videoId)}"]`)) {
         removeYearBadge(node);
         const trackData = extractTrackData(node, videoId);
-        const result = MG.evaluate(trackData, rt.effective.filters);
+        const result = MG.evaluate(trackData, rt.activeFilters());
         if (result.hidden) {
           rt.markHidden(node, result, MG.yearCandidates(trackData));
         } else {
@@ -325,6 +338,8 @@
     platform: 'youtube-music',
     selectors: TRACK_SELECTORS,
     process: processTrackNode,
+    // Year labels are not a filter: they stay in tabs where MetaGroove is off.
+    readsWhenOff: (prefs) => !!prefs.showYearBadge,
     hide: (node) => {
       node.style.display = 'none';
       node.setAttribute('data-metagroove-hidden', 'true');

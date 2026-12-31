@@ -58,11 +58,16 @@ const extCtx = (tree.result.contexts || []).find(c => c.url.startsWith('moz-exte
 if (extCtx) {
   console.log('setup:', await evaluate(extCtx.context, `(async () => {
     const s = await browser.runtime.sendMessage({ action: 'state/get' });
-    const f = JSON.parse(JSON.stringify(s.global.filters));
+    const f = JSON.parse(JSON.stringify(s.lastFilters));
     f.year = { ...f.year, enabled: true, min: 2010, max: 2014, includeUnknown: false };
-    await browser.runtime.sendMessage({ action: 'filters/set', scope: 'global', filters: f });
+    // Filters belong to a tab: turnOn() switches on every tab of the sites.
+    globalThis.turnOn = async () => {
+      const tabs = await browser.tabs.query({ url: ['*://*.youtube.com/*', '*://*.soundcloud.com/*'] });
+      for (const t of tabs) await browser.runtime.sendMessage({ action: 'filters/set', tabId: t.id, filters: f, enabled: true });
+      return tabs.length;
+    };
     await browser.runtime.sendMessage({ action: 'prefs/set', patch: { platforms: { youtubeMusic: true } } });
-    return JSON.stringify((await browser.runtime.sendMessage({ action: 'state/get' })).global.filters.year);
+    return 'ready';
   })()`));
 } else {
   console.log('no extension page open: filters left at their defaults');
@@ -89,6 +94,9 @@ for (const [name, url] of [
   await wait(3000);
   const consent = await evaluate(ctx, REJECT);
   if (consent === 'rejected') { await wait(5000); await send('browsingContext.navigate', { context: ctx, url, wait: 'complete' }); await wait(3000); }
+  const before = JSON.parse(await evaluate(ctx, PROBE));
+  console.log(name + ' before turning on:', before.badge, '| hidden', before.hidden);
+  if (extCtx) await evaluate(extCtx.context, 'turnOn()');
   for (let i = 0; i < 3; i++) { await evaluate(ctx, 'window.scrollBy(0, 1200), 1'); await wait(2500); }
   await evaluate(ctx, 'window.scrollTo(0, 0), 1'); await wait(1500);
   results[name] = { ...JSON.parse(await evaluate(ctx, PROBE)), consent };

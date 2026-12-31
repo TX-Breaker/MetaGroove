@@ -23,12 +23,20 @@ MG.yt.createScan = function (ctx) {
   // The feed is sorted, so once this many consecutive videos sit past the
   // wanted range nothing below can match.
   const EARLY_STOP_WINDOW = 8;
+  // Ticks of 400 ms without a new video: one short wait is the end of a list
+  // that has nothing left to load, a long one is YouTube not answering.
+  const IDLE_TICKS = 12;
+  const STALL_TICKS = 75;
 
   let hasAutoSelectedTab = false;    // smart sorting tab: once per page view
   let scrollActive = false;
   let scrollDone = false;
   let selfChipClickAt = 0;           // timestamp of our own synthetic chip click
   let recentYears = [];
+  // Cards of the feed a sort chip is replacing. YouTube marks the new chip
+  // before it swaps the grid, so their years say nothing about where the new
+  // order is: they used to end a search on its first tick.
+  const staleIds = new Set();
   let scrollInterval = null;
 
   // === Smart sorting tab ===
@@ -73,6 +81,7 @@ MG.yt.createScan = function (ctx) {
 
         ctx.log(`auto-selecting sort tab "${chip.text}" (target: ${targetTab})`);
         ctx.resetProcessed();
+        markStale();
         selfChipClickAt = Date.now();
         chip.click();
 
@@ -96,7 +105,17 @@ MG.yt.createScan = function (ctx) {
 
   // === Early stop heuristics ===
 
-  function trackYearForEarlyStop(year) {
+  // Called just before a sort chip swaps the feed.
+  function markStale() {
+    recentYears = [];
+    MG.yt.extract.activeRoot().querySelectorAll('ytd-rich-item-renderer').forEach(card => {
+      const id = MG.yt.extract.extractVideoId(card);
+      if (id) staleIds.add(id);
+    });
+  }
+
+  function trackYearForEarlyStop(year, videoId) {
+    if (staleIds.has(videoId)) return;
     recentYears.push(year);
     if (recentYears.length > EARLY_STOP_WINDOW) recentYears.shift();
   }
@@ -249,6 +268,7 @@ MG.yt.createScan = function (ctx) {
       case 'end_of_channel': return MG.t('mgScanEndOfChannel');
       case 'past_wanted_years': return MG.t('mgScanPastWantedYears');
       case 'cancelled': return MG.t('mgScanCancelled');
+      case 'stalled': return MG.t('mgScanStalled');
       case 'scroll_cap':
       case 'page_limit': return MG.t('mgScanPageLimit');
       case 'memory_heap':
@@ -321,7 +341,13 @@ MG.yt.createScan = function (ctx) {
       if (scrollCount % 10 === 0 && MG.yt.extract.domCardCount() > DOM_CARD_GUARD) {
         return finish('memory_dom');
       }
-      if (sameHeightCount >= 12) return finish('end_of_feed');
+      // A continuation still in the grid means the list goes on, whatever the
+      // silence: scrolling away and back makes YouTube's loader look again.
+      if (sameHeightCount >= IDLE_TICKS) {
+        if (!continuations().length) return finish('end_of_feed');
+        if (sameHeightCount >= STALL_TICKS) return finish('stalled');
+        if (sameHeightCount % IDLE_TICKS === 0) window.scrollBy(0, -3000);
+      }
       if (scrollCount >= MAX_SCROLLS) return finish('scroll_cap');
     }, 400);
     return true;
@@ -362,6 +388,7 @@ MG.yt.createScan = function (ctx) {
     hasAutoSelectedTab = false;
     scrollDone = false;
     recentYears = [];
+    staleIds.clear();
     if (scrollInterval) { clearInterval(scrollInterval); scrollInterval = null; }
     scrollActive = false;
     ctx.setScanning(false);
@@ -381,6 +408,7 @@ MG.yt.createScan = function (ctx) {
   return {
     selectSmartSortingTab,
     isSelfChipClick,
+    markStale,
     trackYearForEarlyStop,
     start,
     stop,

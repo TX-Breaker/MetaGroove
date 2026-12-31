@@ -183,7 +183,7 @@ One face: the system UI font. Hierarchy comes from size and weight; numbers use 
 
 ## Layout
 
-The popup is a fixed 380px column (≤ 600px tall): header (logo, page context, master switch), then cards in the order of the task – This page (range pill, year strip, counts, show hidden), Why hidden, Filters, Whole channel – and a pinned presets footer. Options, guide and welcome use one centred column of cards (780–1080px); the guide adds a sticky index; the welcome page sets its steps beside a live example list topped by the year strip and stacks below 900px. Spacing is the 4px scale; 12px between cards in the popup, 24px on pages.
+The popup is a fixed 380px column (≤ 600px tall): header (logo, page context, master switch), then cards in the order of the task – This page (range pill, year strip, counts, show hidden), Why hidden, Filters, Whole channel – and a pinned presets footer. Options, guide and welcome use one centred column of cards (780–1080px); the guide adds a sticky index; the welcome page sets its three teaching steps beside an example list whose periods can be tried without saving anything, topped by the year strip and stacks below 900px. Spacing is the 4px scale; 12px between cards in the popup, 24px on pages.
 
 ## Elevation & Depth
 
@@ -214,7 +214,7 @@ One line per rule that hid something: label, count, proportional vermilion bar. 
 The active range in reversed figures on cobalt, the size of a figure; tapping it opens the year editor in place (inputs, five-year periods, keep undated).
 
 ### Status badge (in page)
-A pill in the chosen corner: lamp (state icon), the hidden count, the range. Its panel: mini year strip, why hidden, Show hidden / Open filters.
+A pill in the chosen corner, in two parts: the round lamp button turns the filters of that tab on and off (cobalt when on, muted when off); the rest shows the hidden count and the range and opens the panel. Off, the last range stays, muted. Its panel: mini year strip, why hidden, Show hidden / Open filters.
 
 ### Reason label (in page)
 A vermilion pill on each revealed card, year first: "2016 · outside your years", "Contains “reaction”".

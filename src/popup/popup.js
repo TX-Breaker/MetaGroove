@@ -4,7 +4,10 @@
 // after a short pause. Expensive work (channel search, suggestions) is always
 // an explicit button with a Stop.
 //
-// Talks only to the contract: state/get, filters/set, scope/set, prefs/set,
+// Filters belong to the tab the popup was opened on: changing one turns
+// MetaGroove on there, and nowhere else.
+//
+// Talks only to the contract: state/get, filters/set, prefs/set,
 // preset/* to the background; page/context, page/revealHidden, scan/start,
 // scan/stop to the tab's content script.
 
@@ -18,6 +21,7 @@
 
   const GUIDE_PAGE = 'guide/guide.html';
   const ONBOARDING_PAGE = 'onboarding/onboarding.html';
+  const ISSUES_PAGE = 'https://github.com/TX-Breaker/MetaGroove/issues/new';
   const CURRENT_YEAR = new Date().getFullYear();
   const YEAR_MIN = MG.schema.YEAR_FLOOR;
   const YEAR_MAX = CURRENT_YEAR + 1;
@@ -33,15 +37,13 @@
   const S = {
     tab: null,
     platform: null,          // youtube | youtubeMusic | soundcloud | null
-    filters: null,           // editable copy of the effective filters
-    enabled: true,
-    scope: 'global',
+    filters: null,           // editable copy: this tab's, or the ones used last
+    enabled: false,          // on in this tab
     prefs: null,
     presets: [],
     ctx: null,               // page/context answer, null when no content script
     ctxKey: '',
     expanded: new Set(),
-    showFilters: false,      // unsupported page: "edit filters anyway"
     scanChoice: null,
     shortcut: '',
     strip: null,             // the year strip element, updated in place
@@ -69,8 +71,7 @@
     const r = await send({ action: MSG.STATE_GET, tabId: S.tab.id });
     if (!r || !r.success) throw new Error(r && r.error ? r.error : 'state/get failed');
     S.filters = MG.schema.normalizeFilters(r.effective.filters);
-    S.enabled = r.effective.enabled !== false;
-    S.scope = r.scope || 'global';
+    S.enabled = r.effective.enabled === true;
     S.prefs = r.prefs;
     S.presets = r.presets || [];
   }
@@ -100,7 +101,9 @@
   // === Saving ===
 
   const pushFilters = debounce(async () => {
-    const r = await send({ action: MSG.FILTERS_SET, tabId: S.tab.id, scope: S.scope, filters: S.filters });
+    // Choosing a filter is asking for it: no second switch to find.
+    if (!S.enabled && MG.schema.hasActiveFilters(S.filters)) { S.enabled = true; renderMaster(); }
+    const r = await send({ action: MSG.FILTERS_SET, tabId: S.tab.id, filters: S.filters, enabled: S.enabled });
     if (confirmSave(r)) watchChange();
     refreshPresetButton();
   }, 400);
@@ -112,7 +115,7 @@
   async function setEnabled(value) {
     S.enabled = value;
     renderMaster();
-    const r = await send({ action: MSG.FILTERS_SET, tabId: S.tab.id, scope: S.scope, enabled: value });
+    const r = await send({ action: MSG.FILTERS_SET, tabId: S.tab.id, enabled: value });
     confirmSave(r);
     renderPage();
   }
@@ -143,7 +146,7 @@
       parts.push(t(SITES.find(s => s.platform === S.platform).name));
       const type = pageTypeLabel();
       if (type) parts.push(type);
-      if (mode() !== 'disabled') parts.push(S.scope === 'tab' ? t('scopeThisTabShort') : t('scopeAllTabsShort'));
+      if (mode() !== 'disabled') parts.push(t('popupThisTab'));
     } else {
       // Only web pages show their host; browser and extension pages get a plain label.
       let host = '';
@@ -166,6 +169,13 @@
     );
   }
 
+  // Opens a new issue with the version filled in; the user writes and sends it.
+  function reportProblem() {
+    const body = `MetaGroove ${chrome.runtime.getManifest().version}\n\n`;
+    chrome.tabs.create({ url: `${ISSUES_PAGE}?${new URLSearchParams({ body })}` });
+    window.close();
+  }
+
   function openPage(path) {
     chrome.tabs.create({ url: chrome.runtime.getURL(path) });
     window.close();
@@ -178,6 +188,7 @@
       { label: t('menuOptions'), icon: 'gear', onSelect: () => { chrome.runtime.openOptionsPage(); window.close(); } },
       { label: t('menuGuide'), icon: 'book', onSelect: () => openPage(GUIDE_PAGE) },
       { label: t('menuWelcome'), icon: 'spark', onSelect: () => openPage(ONBOARDING_PAGE) },
+      { label: t('guideAboutIssues'), icon: 'info', onSelect: reportProblem },
       'sep',
       { heading: true, label: t('menuTheme') },
       ...MGTheme.MODES.map(m => ({
@@ -213,7 +224,6 @@
     const m = mode();
     if (m === 'unsupported') {
       body.append(unsupportedState());
-      if (S.showFilters) body.append(filtersSection({ allPlatforms: true, scope: false }));
     } else if (m === 'disabled') {
       body.append(disabledState());
     } else if (m === 'noscript') {
@@ -221,14 +231,16 @@
         kind: 'info', text: t('popupNoScript'),
         actions: [{ label: t('uiReloadPage'), icon: 'refresh', onClick: reloadTab }]
       })));
-      body.append(filtersSection({ allPlatforms: false, scope: true, withYear: true }));
+      body.append(filtersSection({ withYear: true }));
     } else {
       body.append(
         pageCard(),
         h('section', { class: 'mg-card pp-card', id: 'whySec', data: { card: 'why' }, hidden: true }),
-        filtersSection({ allPlatforms: false, scope: true, withYear: false }),
+        filtersSection({ withYear: false }),
         h('section', { class: 'mg-card pp-card', id: 'channelSec', data: { card: 'channel' }, hidden: true }));
       renderPage();
+      // Choosing the years is the first thing to do here: no extra click.
+      if (!isOn('year')) toggleEditor(true);
     }
     renderFooter();
     $('app').setAttribute('aria-busy', 'false');
@@ -283,7 +295,7 @@
       onChange: (v) => { setOn('year', v); commitFilters(true); }
     });
     sw.id = 'yearSwitch';
-    return [h('div', { class: 'pp-row' }, h('span', { class: 'pp-row__label', text: t('rangeFilterOn') }), sw), ...yearBody()];
+    return [h('p', { class: 'pp-ask', text: t('rangeAsk') }), h('div', { class: 'pp-row' }, h('span', { class: 'pp-row__label', text: t('rangeFilterOn') }), sw), ...yearBody()];
   }
 
   function paintPill() {
@@ -341,11 +353,11 @@
     const active = document.activeElement;
     const focusKey = active && live.contains(active) && active.dataset ? active.dataset.fk : null;
     clear(live);
-    if (!S.enabled) {
+    // Nothing chosen yet: the question about the years is above already.
+    if (!S.enabled && MG.schema.hasActiveFilters(S.filters)) {
       live.append(banner({
-        kind: 'brand', iconName: 'pause',
-        text: S.scope === 'tab' ? t('popupPausedHere') : t('popupPausedEverywhere'),
-        actions: [{ label: t('popupResume'), icon: 'play', onClick: () => setEnabled(true) }]
+        kind: 'brand', iconName: 'power', strong: t('popupOffHere'), text: format.filtersSummary(S.filters),
+        actions: [{ label: t('popupTurnOnHere'), icon: 'power', onClick: () => setEnabled(true) }]
       }));
     }
     if (S.enabled && ctx.notice) live.append(banner({ kind: 'info', text: ctx.notice }));
@@ -355,6 +367,8 @@
       const status = statusLine(scan);
       if (status) live.append(h('p', { class: 'pp-status' }, h('span', { class: `pp-dot pp-dot--${status.kind}`, aria: { hidden: true } }), status.text));
     }
+    const there = goThere(ctx);
+    if (there) live.append(there);
     const reveal = switchEl({
       checked: !!ctx.revealHidden,
       label: t('popupRevealHidden'),
@@ -372,6 +386,16 @@
       const again = live.querySelector(`[data-fk="${focusKey}"]`);
       if (again) again.focus();
     }
+  }
+
+  // YouTube's home and feeds hold recent videos only: offer the years instead.
+  function goThere(ctx) {
+    if (S.platform !== 'youtube' || !S.enabled || !isOn('year')) return null;
+    if (!['home', 'feed', 'other'].includes(ctx.pageType)) return null;
+    return h('button', {
+      type: 'button', class: 'mg-btn mg-btn--primary mg-btn--block', data: { fk: 'there' },
+      on: { click: async () => { await chrome.tabs.update(S.tab.id, { url: MG.period.topUrl(t('periodTopicMusic'), S.filters.year) }); window.close(); } }
+    }, icon('play', 14), t('popupGoThere', [format.yearSummary(S.filters.year)]));
   }
 
   // Re-render what the page reports (polled), keeping keyboard focus in place.
@@ -670,11 +694,7 @@
     return h('div', { class: 'mg-empty' },
       h('h2', { text: t('unsupportedTitle') }),
       h('p', { text: t('unsupportedText') }),
-      sites,
-      S.showFilters ? null : h('button', {
-        type: 'button', class: 'mg-btn mg-btn--ghost',
-        on: { click: () => { S.showFilters = true; render(); } }
-      }, t('unsupportedEditFilters'), icon('chevron', 14)));
+      sites);
   }
 
   function disabledState() {
@@ -707,7 +727,7 @@
   // withYear: the year keeps a row only where there is no page card (an
   // unsupported site, or a tab without the content script); elsewhere it
   // lives on the range pill.
-  function filtersSection({ allPlatforms, scope, withYear = true }) {
+  function filtersSection({ withYear = true }) {
     const sec = h('section', { class: 'mg-card pp-card', data: { card: 'filters' }, aria: { labelledby: 'filtersTitle' } });
     sec.append(h('h2', { class: 'mg-card__title', id: 'filtersTitle' }, t('popupFilters'), h('small', { id: 'activeCount' })));
 
@@ -716,15 +736,16 @@
       filterRow('duration', t('filterDuration'), durationBody),
       filterRow('include', t('filterInclude'), () => termsBody('include', 'terms', t('filterIncludeHint'), t('filterAddWord'))),
       filterRow('exclude', t('filterExclude'), () => termsBody('exclude', 'terms', t('filterExcludeHint'), t('filterAddWord'))),
+      S.platform === 'youtube' ? filterRow('kinds', t('filterKinds'), kindsBody) : null,
       filterRow('alwaysShowChannels', t('filterAlways'), alwaysBody));
-    const showHashtags = allPlatforms || S.platform === 'soundcloud';
+    const showHashtags = S.platform === 'soundcloud';
     if (showHashtags) rows.append(filterRow('hashtags', t('filterHashtags'), hashtagsBody));
     sec.append(rows);
 
     if (!showHashtags && S.filters.hashtags.enabled) {
       sec.append(h('p', { class: 'pp-na' }, icon('info', 14), t('filterHashtagsNotHere')));
     }
-    if (scope) sec.append(scopeControl());
+    sec.append(h('p', { class: 'mg-hint pp-only-here' }, icon('tab', 14), t('popupOnlyHere')));
     queueMicrotask(updateActiveCount);
     return sec;
   }
@@ -741,6 +762,7 @@
       case 'include': return f.include.terms.length ? format.countWords(f.include.terms.length) : '–';
       case 'exclude': return f.exclude.terms.length ? format.countWords(f.exclude.terms.length) : '–';
       case 'alwaysShowChannels': return f.alwaysShowChannels.channels.length ? format.countChannels(f.alwaysShowChannels.channels.length) : '–';
+      case 'kinds': return isOn('kinds') ? format.kindsSummary(f.kinds) : '–';
       case 'hashtags': return f.hashtags.tags.length ? format.countTags(f.hashtags.tags.length, f.hashtags.match) : '–';
       default: return '';
     }
@@ -755,7 +777,9 @@
   function updateActiveCount() {
     const el = $('activeCount');
     if (!el) return;
-    const n = ['year', 'duration', 'include', 'exclude', 'alwaysShowChannels', 'hashtags'].filter(isOn).length;
+    const keys = ['year', 'duration', 'include', 'exclude', 'alwaysShowChannels', 'hashtags'];
+    if (S.platform === 'youtube') keys.push('kinds');
+    const n = keys.filter(isOn).length;
     el.textContent = n === 0 ? t('filtersNoneActive') : n === 1 ? t('filtersOneActive') : t('filtersActive', [String(n)]);
     el.classList.toggle('is-on', n > 0);
   }
@@ -764,6 +788,9 @@
   function syncRow(key) {
     updateActiveCount();
     if (key === 'year') { paintPill(); renderPage(); }
+    if (key === 'kinds') {
+      document.querySelectorAll('[data-kind]').forEach(input => { input.checked = isOn('kinds') && S.filters.kinds[input.dataset.kind]; });
+    }
     const row = document.querySelector(`.pp-frow[data-key="${key}"]`);
     if (!row) return;
     row.classList.toggle('is-on', isOn(key));
@@ -975,37 +1002,27 @@
       h('p', { class: 'mg-hint', text: t('filterHashtagsHint') })];
   }
 
-  // --- Scope ---
+  // --- Live, premieres, mixes ---
 
-  function scopeControl() {
-    const wrap = h('div', { style: { display: 'grid', gap: '8px' } });
-    wrap.append(h('div', { class: 'pp-scope' },
-      h('span', { class: 'pp-scope__label', text: t('scopeLabel') }),
-      segmented({
-        label: t('scopeLabel'), value: S.scope,
-        options: [
-          { value: 'global', label: t('scopeAllTabs') },
-          { value: 'tab', label: t('scopeThisTab') }
-        ],
-        onChange: (v) => setScope(v)
-      })));
-    if (S.scope === 'tab') {
-      wrap.append(banner({
-        kind: 'brand', iconName: 'tab', text: t('scopeOverrideText'),
-        actions: [{ label: t('scopeBackToGlobal'), onClick: () => setScope('global') }]
-      }));
-    }
-    return wrap;
-  }
-
-  async function setScope(scope) {
-    if (scope === S.scope) return;
-    pushFilters.flush();
-    const r = await send({ action: MSG.SCOPE_SET, tabId: S.tab.id, scope });
-    confirmSave(r);
-    await loadState();
-    render();
-    toast(scope === 'tab' ? t('scopeNowTab') : t('scopeNowGlobal'));
+  function kindsBody() {
+    const box = (key, label) => {
+      const input = h('input', { type: 'checkbox', checked: isOn('kinds') && S.filters.kinds[key] });
+      input.addEventListener('change', () => {
+        // The row was off: only what is ticked now counts.
+        if (!isOn('kinds')) Object.assign(S.filters.kinds, { live: false, upcoming: false, mixes: false });
+        S.filters.kinds[key] = input.checked;
+        const { live, upcoming, mixes } = S.filters.kinds;
+        const any = live || upcoming || mixes;
+        // Switched on again later, the row starts from all three.
+        if (!any) Object.assign(S.filters.kinds, { live: true, upcoming: true, mixes: true });
+        setOn('kinds', any);
+        commitFilters(true);
+      });
+      input.dataset.kind = key;
+      return h('label', { class: 'mg-check' }, input, h('span', { text: label }));
+    };
+    return [box('live', t('filterKindsLive')), box('upcoming', t('filterKindsUpcoming')), box('mixes', t('filterKindsMixes')),
+      h('p', { class: 'mg-hint', text: t('filterKindsHint') })];
   }
 
   // === Footer: presets ===
@@ -1025,7 +1042,7 @@
   function renderFooter() {
     const footer = $('footer');
     const m = mode();
-    footer.hidden = m === 'disabled' || (m === 'unsupported' && !S.showFilters);
+    footer.hidden = m === 'disabled' || m === 'unsupported';
     clear(footer);
     if (footer.hidden) return;
 
@@ -1051,7 +1068,7 @@
 
   async function applyPreset(preset) {
     pushFilters.flush();
-    const previous = JSON.parse(JSON.stringify(S.filters));
+    const previous = { filters: JSON.parse(JSON.stringify(S.filters)), enabled: S.enabled };
     const r = await send({ action: MSG.PRESET_APPLY, id: preset.id, tabId: S.tab.id });
     if (!r || !r.success) { toast(t('uiSaveFailed'), { error: true }); return; }
     await loadState();
@@ -1059,7 +1076,7 @@
     toast(t('presetApplied', [preset.name]), {
       actionLabel: t('uiUndo'),
       onAction: async () => {
-        await send({ action: MSG.FILTERS_SET, tabId: S.tab.id, scope: S.scope, filters: previous });
+        await send({ action: MSG.FILTERS_SET, tabId: S.tab.id, ...previous });
         await loadState();
         render();
       }
@@ -1096,7 +1113,12 @@
     if (!S.platform || mode() === 'disabled') return;
     const before = S.ctxKey;
     const hadScript = !!S.ctx;
+    const known = S.ctx;
     await loadContext();
+    // The tab is loading (a search asked again inside new years): keep what
+    // is on screen for a few seconds instead of calling the page dead.
+    if (S.ctx) S.lostAt = 0;
+    else if (hadScript && Date.now() - (S.lostAt || (S.lostAt = Date.now())) < 6000) { S.ctx = known; return; }
     S.ctxKey = JSON.stringify(S.ctx);
     if (!!S.ctx !== hadScript) { render(); return; }
     if (force || S.ctxKey !== before) {

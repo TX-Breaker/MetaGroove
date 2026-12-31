@@ -4,6 +4,10 @@
 // resolves the real upload date (one ~7 KB innertube call, cached), so
 // boundary years stop leaking in and out of the filter.
 //
+// A card that is merely shown gets its year too, but only once it is on
+// screen, and with the light request alone. When YouTube does not answer, the
+// label shows the two possible years instead of nothing.
+//
 // Generic queue with bounded concurrency and a per-page budget; YouTube and
 // YouTube Music both run it through MG.yt.createYearResolver.
 
@@ -15,7 +19,7 @@ MG.yt.createYearResolver = function (config) {
   // config: {
   //   lookup(videoId) → Promise<year|null>,
   //   apply(videoId, year),             // re-evaluate the card(s) on screen
-  //   needsResolve(itemData) → bool,
+  //   miss(videoId),                    // no answer, or no budget left
   //   budget = 400, concurrency = 4,
   //   log = () => {}
   // }
@@ -34,8 +38,9 @@ MG.yt.createYearResolver = function (config) {
   }
 
   function queueResolve(videoId) {
-    if (requested.has(videoId) || budgetLeft <= 0) return;
+    if (requested.has(videoId)) return;
     requested.add(videoId);
+    if (budgetLeft <= 0) { config.miss?.(videoId); return; }
     budgetLeft--;
     queue.push(videoId);
     pump();
@@ -46,7 +51,7 @@ MG.yt.createYearResolver = function (config) {
       const videoId = queue.shift();
       inFlight++;
       config.lookup(videoId)
-        .then((year) => { if (year) config.apply(videoId, year); })
+        .then((year) => { if (year) config.apply(videoId, year); else config.miss?.(videoId); })
         .catch(() => {})
         .then(() => { inFlight--; pump(); });
     }
@@ -65,24 +70,69 @@ MG.yt.createYouTubeYearResolver = function (ctx) {
   // The non-year filters already ran on the full metadata; re-deciding after a
   // date lookup must only revisit the year rule.
   function yearRejects(year) {
-    const filters = ctx.getEffective()?.filters;
-    if (!filters?.year?.enabled) return false;
+    const filters = ctx.activeFilters();
+    if (!filters.year.enabled || ctx.yearsOff()) return false;
     return MG.evaluate({ year, duration: null }, { year: filters.year }).hidden;
   }
 
-  // Only a card on screen is worth a request, and only while the user filters
-  // by year: hidden cards stay hidden whichever of the two years is right.
-  function needsExactYear(verdict) {
-    if (verdict.year || !verdict.yearMin) return false;       // already exact / unknown
-    if (verdict.yearMin === verdict.yearMax || verdict.filtered) return false;
-    return yearRejects(verdict.yearMin) !== yearRejects(verdict.yearMax) || !!ctx.getPrefs()?.showYearBadge;
+  // Hidden cards stay hidden whichever of the two years is right.
+  function isAmbiguous(verdict) {
+    return !verdict.year && !!verdict.yearMin && verdict.yearMin !== verdict.yearMax && !verdict.filtered;
   }
 
-  // Without a year filter the date only decorates: show it when a past lookup
-  // already found it, never ask YouTube for it.
+  // The exact year decides whether the card stays.
+  function needsExactYear(verdict) {
+    return isAmbiguous(verdict) && yearRejects(verdict.yearMin) !== yearRejects(verdict.yearMax);
+  }
+
+  // The exact year only labels the card.
+  function wantsLabel(verdict) {
+    return isAmbiguous(verdict) && !!ctx.getPrefs()?.showYearBadge;
+  }
+
   function lookup(videoId) {
-    const cacheOnly = !ctx.getEffective()?.filters?.year?.enabled;
-    return MG.innertube.resolveYear(videoId, { cacheOnly });
+    const verdict = ctx.verdicts.map.get(videoId);
+    return MG.innertube.resolveYear(videoId, { light: !verdict || !needsExactYear(verdict) });
+  }
+
+  // === Cards on screen ===
+
+  const onScreen = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        onScreen.unobserve(target);
+        const videoId = target.dataset.mgVid;
+        const verdict = ctx.verdicts.map.get(videoId);
+        if (verdict && wantsLabel(verdict)) resolver.queueResolve(videoId);
+      }
+    }, { rootMargin: '200px 0px' })
+    : null;
+
+  // Called for every judged card.
+  function request(node, videoId, verdict) {
+    if (needsExactYear(verdict)) { resolver.queueResolve(videoId); return; }
+    if (!onScreen) return;
+    onScreen.unobserve(node);          // a reused card must report again
+    if (wantsLabel(verdict)) onScreen.observe(node);
+  }
+
+  // Videos YouTube gave no date for: labelled with both candidate years.
+  const unanswered = new Set();
+
+  // The label a shown card deserves now: { text, exact }, or null.
+  function labelFor(videoId, verdict) {
+    if (verdict.year) return { text: String(verdict.year), exact: true };
+    if (!unanswered.has(videoId) || !isAmbiguous(verdict)) return null;
+    return { text: `${verdict.yearMin}–${String(verdict.yearMax).slice(-2)}`, exact: false };
+  }
+
+  function applyRange(videoId) {
+    unanswered.add(videoId);
+    const verdict = ctx.verdicts.map.get(videoId);
+    const label = verdict && ctx.getPrefs()?.showYearBadge && labelFor(videoId, verdict);
+    if (!label) return;
+    for (const node of document.querySelectorAll(`[data-mg-vid="${CSS.escape(videoId)}"]`)) ctx.yearBadge.inject(node, label);
   }
 
   function applyExactYear(videoId, year) {
@@ -114,7 +164,7 @@ MG.yt.createYouTubeYearResolver = function (ctx) {
         ctx.runtime.markHidden(node, { ruleId: verdict.ruleId, detail: verdict.detail }, { min: year, max: year });
       } else {
         ctx.runtime.markShown(node, { min: year, max: year });
-        if (ctx.getPrefs()?.showYearBadge) ctx.yearBadge.inject(node, `${year}`);
+        if (ctx.getPrefs()?.showYearBadge) ctx.yearBadge.inject(node, { text: String(year), exact: true });
       }
     }
     ctx.runtime.reportStats();
@@ -124,14 +174,16 @@ MG.yt.createYouTubeYearResolver = function (ctx) {
     // Cache first, then the page's own request, then background fallbacks.
     lookup,
     apply: applyExactYear,
-    needsResolve: needsExactYear,
+    miss: applyRange,
     log: ctx.log
   });
 
-  function queueExactYear(videoId) {
-    resolver.queueResolve(videoId);
+  function reset() {
+    resolver.reset();
+    unanswered.clear();
+    if (onScreen) onScreen.disconnect();
   }
 
-  return { needsExactYear, queueExactYear, reset: resolver.reset, applyExactYear };
+  return { needsExactYear, wantsLabel, request, labelFor, reset, applyExactYear };
 
 };

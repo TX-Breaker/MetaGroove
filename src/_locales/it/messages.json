@@ -4,10 +4,10 @@
     "description": "Extension name"
   },
   "extDescription": {
-    "message": "Filtra YouTube, YouTube Music e SoundCloud per anno, durata, parole, canali e hashtag. Vedi cosa è stato nascosto e perché."
+    "message": "Torna indietro nel tempo su YouTube e SoundCloud: scegli gli anni e vedi solo ciò che è stato caricato allora, con l’anno esatto."
   },
   "cmdToggleFilters": {
-    "message": "Metti in pausa o riattiva MetaGroove in questa scheda"
+    "message": "Accendi o spegni MetaGroove in questa scheda"
   },
   "loading": {
     "message": "Caricamento…"
@@ -120,6 +120,33 @@
   "filterHashtags": {
     "message": "Hashtag"
   },
+  "filterKinds": {
+    "message": "Nascondi dirette, anteprime, mix"
+  },
+  "filterKindsLive": {
+    "message": "Dirette in onda adesso"
+  },
+  "filterKindsUpcoming": {
+    "message": "Anteprime e dirette non ancora iniziate"
+  },
+  "filterKindsMixes": {
+    "message": "I mix senza fine di YouTube"
+  },
+  "filterKindsHint": {
+    "message": "Le registrazioni di dirette passate sono video normali e restano."
+  },
+  "kindLive": {
+    "message": "dirette"
+  },
+  "kindUpcoming": {
+    "message": "anteprime"
+  },
+  "kindMixes": {
+    "message": "mix"
+  },
+  "kindsSummary": {
+    "message": "Niente $1"
+  },
   "filterHashtagsHint": {
     "message": "Solo SoundCloud. I brani senza questi tag vengono nascosti."
   },
@@ -192,6 +219,18 @@
   "mgReasonHashtag": {
     "message": "Mancano i tuoi hashtag"
   },
+  "mgReasonLive": {
+    "message": "In diretta"
+  },
+  "mgReasonUpcoming": {
+    "message": "Non ancora iniziato"
+  },
+  "mgReasonMix": {
+    "message": "Mix di YouTube"
+  },
+  "watchedLabel": {
+    "message": "Già visto"
+  },
   "uiRemoveItem": {
     "message": "Rimuovi $1"
   },
@@ -233,9 +272,6 @@
   },
   "uiExport": {
     "message": "Esporta"
-  },
-  "uiApply": {
-    "message": "Applica"
   },
   "uiShow": {
     "message": "Mostra"
@@ -322,10 +358,10 @@
     "message": "Attivo"
   },
   "popupPaused": {
-    "message": "In pausa"
+    "message": "Spento"
   },
   "popupMasterLabel": {
-    "message": "MetaGroove attivo o in pausa"
+    "message": "MetaGroove acceso o spento in questa scheda"
   },
   "menuOptions": {
     "message": "Opzioni"
@@ -340,7 +376,7 @@
     "message": "Tema"
   },
   "menuShortcut": {
-    "message": "Scorciatoia pausa"
+    "message": "Scorciatoia acceso/spento"
   },
   "shortcutNone": {
     "message": "non impostata"
@@ -360,20 +396,23 @@
   "popupNoScript": {
     "message": "MetaGroove parte in questa scheda dopo una ricarica: era già aperta prima dell’installazione o dell’aggiornamento."
   },
-  "popupPausedHere": {
-    "message": "In pausa in questa scheda. Niente è nascosto."
+  "popupOffHere": {
+    "message": "Spento in questa scheda"
   },
-  "popupPausedEverywhere": {
-    "message": "In pausa in tutte le schede. Niente è nascosto."
+  "popupTurnOnHere": {
+    "message": "Accendi qui"
   },
-  "popupResume": {
-    "message": "Riattiva"
+  "popupThisTab": {
+    "message": "Questa scheda"
+  },
+  "popupOnlyHere": {
+    "message": "Questi filtri valgono in questa scheda e nei link che apri da qui in nuove schede. Le altre restano come sono."
   },
   "popupStatNone": {
     "message": "Ancora niente controllato qui"
   },
   "popupStatPaused": {
-    "message": "In pausa, niente controllato"
+    "message": "Spento, niente controllato"
   },
   "popupStatHiddenLabel": {
     "message": "nascosti"
@@ -493,10 +532,10 @@
     "message": "Il canale resta dal più recente: il $1 è vicino a oggi."
   },
   "prefFilterSidebar": {
-    "message": "Filtra la colonna accanto al video"
+    "message": "Filtra i suggerimenti e il video successivo"
   },
   "prefRelatedChip": {
-    "message": "Porta i chip di YouTube su “Correlati”"
+    "message": "Apri la colonna a destra su “Video correlati”"
   },
   "suggestTitle": {
     "message": "Suggerimenti degli stessi anni"
@@ -522,9 +561,6 @@
   "unsupportedText": {
     "message": "MetaGroove funziona su questi siti. I filtri che imposti valgono per tutti."
   },
-  "unsupportedEditFilters": {
-    "message": "Modifica i filtri"
-  },
   "disabledTitle": {
     "message": "$1 è spento"
   },
@@ -539,33 +575,6 @@
   },
   "popupFilters": {
     "message": "Filtri"
-  },
-  "scopeLabel": {
-    "message": "Vale per"
-  },
-  "scopeAllTabs": {
-    "message": "Tutte le schede"
-  },
-  "scopeThisTab": {
-    "message": "Questa scheda"
-  },
-  "scopeAllTabsShort": {
-    "message": "Tutte le schede"
-  },
-  "scopeThisTabShort": {
-    "message": "Solo questa scheda"
-  },
-  "scopeOverrideText": {
-    "message": "Questa scheda ha filtri suoi. Le altre usano quelli comuni."
-  },
-  "scopeBackToGlobal": {
-    "message": "Usa i filtri comuni"
-  },
-  "scopeNowTab": {
-    "message": "Ora questa scheda ha filtri suoi"
-  },
-  "scopeNowGlobal": {
-    "message": "Di nuovo i filtri comuni"
   },
   "presetButton": {
     "message": "Preset"
@@ -622,7 +631,7 @@
     "message": "Avanzate"
   },
   "optGeneralIntro": {
-    "message": "Tema, siti e scorciatoia per la pausa."
+    "message": "Tema, siti e scorciatoia per accendere e spegnere."
   },
   "optGroupAppearance": {
     "message": "Aspetto"
@@ -649,10 +658,10 @@
     "message": "Scorciatoia da tastiera"
   },
   "optShortcutTitle": {
-    "message": "Pausa e ripresa"
+    "message": "Accendi o spegni"
   },
   "optShortcutDesc": {
-    "message": "Agisce sui filtri della scheda attiva: quelli comuni o quelli suoi."
+    "message": "Agisce sulla scheda che hai davanti, e su nessun’altra."
   },
   "optShortcutChange": {
     "message": "Cambia scorciatoia"
@@ -664,7 +673,7 @@
     "message": "Aiuto"
   },
   "optWelcomeDesc": {
-    "message": "Il benvenuto in tre passi mostrato dopo l’installazione."
+    "message": "Cosa fa MetaGroove e come si usa, in tre passi."
   },
   "optGuideDesc": {
     "message": "Ricette passo per passo e risposte alle domande frequenti."
@@ -679,13 +688,19 @@
     "message": "Anno esatto accanto alle date"
   },
   "optYearBadgeDesc": {
-    "message": "“13 anni fa” riceve una piccola etichetta 2013 quando l’anno esatto è noto."
+    "message": "“13 anni fa” riceve una piccola etichetta 2013. Se YouTube non risponde, vedi i due anni possibili, come 2012–13."
+  },
+  "optMarkWatched": {
+    "message": "Segna i video già visti"
+  },
+  "optMarkWatchedDesc": {
+    "message": "Una barra rossa intera sotto l’immagine, in ogni scheda di YouTube. YouTube dopo un po’ dimentica, MetaGroove no. Niente viene nascosto."
   },
   "optStatusBadge": {
     "message": "Indicatore di stato"
   },
   "optStatusBadgeDesc": {
-    "message": "Una piccola striscia in un angolo: quanti elementi sono nascosti, i tuoi anni e se una ricerca è finita. Cliccala per i dettagli."
+    "message": "Una piccola striscia in un angolo. Il pulsante rotondo accende e spegne i filtri di quella scheda; il resto dice quanti elementi sono nascosti e apre i dettagli."
   },
   "optBadgeCorner": {
     "message": "Angolo dell’indicatore"
@@ -706,7 +721,13 @@
     "message": "In basso a destra"
   },
   "optFilterSidebarDesc": {
-    "message": "La colonna accanto a un video di YouTube. Spegnilo per lasciare le proposte di YouTube come sono."
+    "message": "La colonna accanto a un video di YouTube, la schermata finale e la riproduzione automatica: anche il video successivo viene dai tuoi anni. Spegnilo per lasciare le proposte di YouTube come sono."
+  },
+  "optKeepSubscriptions": {
+    "message": "Lascia le Iscrizioni a oggi"
+  },
+  "optKeepSubscriptionsDesc": {
+    "message": "La pagina Iscrizioni serve per le novità: lì gli anni non valgono, gli altri filtri sì."
   },
   "optGroupSuggestions": {
     "message": "Suggerimenti"
@@ -721,7 +742,7 @@
     "message": "Se è spento, non si cerca niente finché non apri il pannello."
   },
   "optRelatedChipDesc": {
-    "message": "Seleziona il filtro “Correlati” di YouTube sopra la colonna, quando c’è."
+    "message": "Nei video di YouTube sceglie “Video correlati” sopra la colonna a destra, così i suggerimenti seguono ciò che guardi. In ogni scheda, con i filtri accesi o spenti. Se scegli un altro pulsante, resta fino al video dopo."
   },
   "optGroupChannels": {
     "message": "Canali"
@@ -745,13 +766,13 @@
     "message": "Pulizia della pagina"
   },
   "optCleanupNote": {
-    "message": "Queste nascondono sezioni intere e non contano come filtrate: “Mostra i nascosti” non le riporta. In pausa, MetaGroove lascia la pagina com’è."
+    "message": "Queste nascondono sezioni intere e non contano come filtrate: “Mostra i nascosti” non le riporta. Valgono solo dove MetaGroove è acceso."
   },
   "optHideShorts": {
     "message": "Nascondi gli Shorts di YouTube"
   },
   "optHideShortsDesc": {
-    "message": "I ripiani di Shorts in ricerca e in Home, gli Shorts in ogni elenco, la voce di menu e la scheda del canale."
+    "message": "I ripiani di Shorts in ricerca e in Home, gli Shorts in ogni elenco, la voce di menu e la scheda del canale. Spariscono da soli quando i tuoi anni finiscono prima del 2020."
   },
   "optHideReposts": {
     "message": "Nascondi i repost di SoundCloud"
@@ -799,7 +820,7 @@
     "message": "Non è una funzione di YouTube: può smettere di funzionare ogni volta che YouTube cambia."
   },
   "optPresetsIntro": {
-    "message": "Insiemi di filtri con un nome. Passare a uno cambia subito i filtri comuni, con Annulla."
+    "message": "Insiemi di filtri con un nome. Si cambiano dal popup, nella scheda in cui sei."
   },
   "optPresetsEmptyTitle": {
     "message": "Ancora nessun preset"
@@ -807,8 +828,8 @@
   "optPresetsEmptyText": {
     "message": "Salva i filtri che usi spesso e passa dall’uno all’altro dal popup."
   },
-  "optPresetFromShared": {
-    "message": "Salva i filtri comuni come preset"
+  "optPresetFromLast": {
+    "message": "Salva gli ultimi filtri usati come preset"
   },
   "optPresetImport": {
     "message": "Importa un preset…"
@@ -828,11 +849,8 @@
   "optPresetRefresh": {
     "message": "Aggiorna"
   },
-  "optPresetApplyAria": {
-    "message": "Applica $1"
-  },
   "optPresetRefreshAria": {
-    "message": "Sostituisci $1 con i filtri comuni"
+    "message": "Sostituisci $1 con gli ultimi filtri usati"
   },
   "optPresetRenameAria": {
     "message": "Rinomina $1"
@@ -848,9 +866,6 @@
   },
   "optPresetRenamed": {
     "message": "Rinominato in “$1”"
-  },
-  "optPresetAppliedShared": {
-    "message": "Filtri comuni impostati su “$1”"
   },
   "optPresetDeleted": {
     "message": "Preset “$1” eliminato"
@@ -891,11 +906,47 @@
   "optCacheCleared": {
     "message": "Date dimenticate"
   },
+  "optGroupWatched": {
+    "message": "Video già visti"
+  },
+  "optWatchedTitle": {
+    "message": "Ricordati senza scadenza"
+  },
+  "optWatchedDesc": {
+    "message": "Un video conta quando ne hai visto metà, o dieci minuti. Resta solo il suo codice, in questo browser. Le finestre in incognito non aggiungono niente."
+  },
+  "optWatchedCount": {
+    "message": "video segnati come visti"
+  },
+  "optWatchedUnavailable": {
+    "message": "Impossibile leggere i video già visti."
+  },
+  "optWatchedImportTitle": {
+    "message": "Porta dentro la tua cronologia di YouTube"
+  },
+  "optWatchedImportDesc": {
+    "message": "Su takeout.google.com scegli solo YouTube → cronologia, poi scegli qui il file watch-history che ti dà (in italiano “cronologia visualizzazioni”). Viene letto in questo browser e non va da nessuna parte."
+  },
+  "optWatchedImported": {
+    "message": "$1 video nel file, $2 nuovi"
+  },
+  "optWatchedImportNone": {
+    "message": "Nessun video di YouTube trovato in “$1”."
+  },
+  "optWatchedClear": {
+    "message": "Dimentica i video visti"
+  },
+  "optWatchedConfirm": {
+    "message": "Dimenticare $1 video già visti? I segni spariscono e non si possono recuperare, a meno di avere un backup."
+  },
+  "optWatchedCleared": {
+    "message": "Video visti dimenticati"
+  },
   "optGroupBackup": {
     "message": "Backup"
   },
   "optBackupExportTitle": {
-    "message": "Esporta impostazioni, filtri e preset"
+    "message": "Esporta impostazioni, preset e video visti"
   },
   "optBackupIncludeKey": {
     "message": "Includi la chiave API di YouTube"
@@ -925,7 +976,7 @@
     "message": "“$1” non è un backup di MetaGroove."
   },
   "optBackupPreviewFilters": {
-    "message": "Filtri comuni: $1"
+    "message": "Ultimi filtri usati: $1"
   },
   "optBackupPreviewPresets": {
     "message": "$1 preset, al posto dei tuoi $2 attuali"
@@ -937,7 +988,7 @@
     "message": "Nessuna chiave API nel file: resta quella attuale"
   },
   "optBackupPreviewWarn": {
-    "message": "L’importazione sostituisce tutte le impostazioni, i filtri e i preset attuali."
+    "message": "L’importazione sostituisce le impostazioni e i preset attuali e spegne MetaGroove nelle schede aperte. I video visti si aggiungono ai tuoi."
   },
   "optBackupImportConfirm": {
     "message": "Importa e sostituisci"
@@ -961,7 +1012,7 @@
     "message": "Questo cancella, senza possibilità di annullare:"
   },
   "optResetItemFilters": {
-    "message": "i tuoi filtri, comuni e per scheda"
+    "message": "i tuoi filtri, in ogni scheda"
   },
   "optResetItemPresets": {
     "message": "tutti i preset"
@@ -974,6 +1025,9 @@
   },
   "optResetItemCache": {
     "message": "le date ricordate e i risultati dei canali"
+  },
+  "optResetItemWatched": {
+    "message": "la memoria dei video già visti"
   },
   "optResetConfirm": {
     "message": "Cancella tutto"
@@ -1047,68 +1101,11 @@
   "onbDone": {
     "message": "Fine"
   },
-  "onbYearsTitle": {
-    "message": "Scegli gli anni che cerchi"
-  },
-  "onbYearsText": {
-    "message": "MetaGroove nasconde video e brani caricati fuori da questi anni, su YouTube (dal 2005) e SoundCloud (dal 2008). L’elenco qui accanto mostra come funziona."
-  },
-  "onbYearsUse": {
-    "message": "Usa $1"
-  },
-  "onbYearsOn": {
-    "message": "Filtro anno attivo"
-  },
-  "onbYearsLater": {
-    "message": "Nessun filtro anno"
-  },
-  "onbYearsApplied": {
-    "message": "Filtro anno attivo: $1"
-  },
-  "onbWhereTitle": {
-    "message": "Scegli i siti"
-  },
-  "onbWhereText": {
-    "message": "Puoi cambiarlo quando vuoi nelle Opzioni."
-  },
-  "onbSeeTitle": {
-    "message": "Dove lo vedrai"
-  },
-  "onbSeeText": {
-    "message": "MetaGroove resta piccolo. Questi sono i quattro posti dove si fa vedere."
-  },
-  "onbSeeIcon": {
-    "message": "Icona nella barra"
-  },
-  "onbSeeIconText": {
-    "message": "Il numero conta quanto è nascosto in questa scheda. Cliccala per il popup e i tuoi filtri."
-  },
-  "onbSeeBadge": {
-    "message": "Indicatore nella pagina"
-  },
-  "onbSeeBadgeText": {
-    "message": "Una piccola striscia in un angolo di YouTube e SoundCloud con il conteggio e i tuoi anni. Cliccala per i dettagli e per fermare una ricerca."
-  },
-  "onbSeeReveal": {
-    "message": "Mostra i nascosti"
-  },
-  "onbSeeRevealText": {
-    "message": "Riporta in vista gli elementi nascosti, sbiaditi, ognuno con un’etichetta rossa che dice perché."
-  },
-  "onbSeeShortcut": {
-    "message": "Scorciatoia pausa"
-  },
-  "onbSeeShortcutText": {
-    "message": "Premi $1 per mettere in pausa o riattivare la scheda attiva."
-  },
-  "onbSeeShortcutNone": {
-    "message": "Imposta un tasto nelle scorciatoie delle estensioni del browser per la pausa."
-  },
   "onbReadyTitle": {
     "message": "Tutto pronto"
   },
   "onbReadyText": {
-    "message": "Apri un canale su YouTube o un profilo su SoundCloud, poi clicca l’icona di MetaGroove per vedere cosa ha fatto."
+    "message": "Apri YouTube o SoundCloud, clicca l’icona di MetaGroove e scegli i tuoi anni."
   },
   "onbOpenYouTube": {
     "message": "Apri YouTube"
@@ -1117,25 +1114,19 @@
     "message": "Apri SoundCloud"
   },
   "onbDemoLabel": {
-    "message": "Esempio: l’elenco di un canale filtrato dai tuoi anni"
+    "message": "Esempio: lo stesso canale in anni diversi"
   },
   "onbDemoTitle": {
     "message": "Canale d’esempio"
   },
   "onbDemoSub": {
-    "message": "Titoli inventati, filtrati con gli anni che scegli"
+    "message": "Titoli inventati. Prova i periodi: non viene salvato niente."
   },
   "onbDemoReason": {
     "message": "Fuori dai tuoi anni"
   },
   "onbDemoFoot": {
     "message": "I nascosti restano a un clic"
-  },
-  "pgBadgePaused": {
-    "message": "In pausa"
-  },
-  "pgBadgePausedLong": {
-    "message": "In pausa qui: niente è nascosto."
   },
   "pgBadgeChecking": {
     "message": "Controllo · $1"
@@ -1166,6 +1157,18 @@
   },
   "pgBadgeOn": {
     "message": "Attivo"
+  },
+  "pgBadgeOff": {
+    "message": "Spento"
+  },
+  "pgBadgeTurnOn": {
+    "message": "Accendi in questa scheda"
+  },
+  "pgBadgeTurnOff": {
+    "message": "Spegni in questa scheda"
+  },
+  "pgBadgeDetails": {
+    "message": "Dettagli"
   },
   "pgScanRunning": {
     "message": "in corso…"
@@ -1337,6 +1340,9 @@
   "mgScanEndOfFeed": {
     "message": "fine dell’elenco"
   },
+  "mgScanStalled": {
+    "message": "YouTube ha smesso di inviare video"
+  },
   "mgScanEarlyStop": {
     "message": "nessun altro video dei tuoi anni"
   },
@@ -1446,16 +1452,28 @@
     "message": "Due epoche in due schede"
   },
   "guideTabsStep1": {
-    "message": "Imposta “Vale per” su “Questa scheda”: la scheda tiene filtri suoi."
+    "message": "I filtri valgono solo nella scheda in cui li accendi. Apri una seconda scheda, clicca lì l’icona di MetaGroove e scegli altri anni."
   },
   "guideTabsStep2": {
-    "message": "I link aperti da quella scheda si portano dietro gli stessi filtri. “Usa i filtri comuni” la riporta come prima."
+    "message": "I link che apri da una scheda in una nuova si portano dietro i suoi filtri. Ogni altra scheda nuova parte pulita."
+  },
+  "guideWatchedTitle": {
+    "message": "Vedi cosa hai già visto, anche anni fa"
+  },
+  "guideWatchedStep1": {
+    "message": "I video che hai visto hanno una barra rossa intera sotto l’immagine, in ogni scheda di YouTube. MetaGroove inizia a ricordare dal giorno in cui lo installi."
+  },
+  "guideWatchedStep2": {
+    "message": "Per gli anni prima, porta dentro la cronologia: Opzioni → Dati → Video già visti spiega come avere il file da Google."
+  },
+  "guideWatchedStep3": {
+    "message": "La memoria finisce anche nel backup, così sopravvive a un computer nuovo."
   },
   "guidePauseTitle": {
     "message": "Vedi la pagina come la mostra YouTube"
   },
   "guidePauseStep1": {
-    "message": "Usa la scorciatoia di pausa (Alt+Shift+M se non l’hai cambiata) o l’interruttore in cima al popup."
+    "message": "Premi il pulsante rotondo dell’indicatore nell’angolo. L’interruttore in cima al popup e la scorciatoia (Alt+Shift+M se non l’hai cambiata) fanno lo stesso. Premi di nuovo per tornare ai tuoi anni."
   },
   "guidePauseStep2": {
     "message": "Oppure attiva “Mostra i nascosti”: tornano sbiaditi, ognuno con il suo motivo, senza spegnere niente."
@@ -1476,7 +1494,7 @@
     "message": "Opzioni → Comportamento → Nascondi i repost di SoundCloud: profili e stream tengono solo ciò che l’artista ha caricato."
   },
   "guideRepostsStep2": {
-    "message": "Mettere in pausa MetaGroove riporta subito i repost."
+    "message": "Spegnere MetaGroove riporta subito i repost."
   },
   "guideFaqPartialQ": {
     "message": "Perché la ricerca nel canale si è fermata prima della fine?"
@@ -1494,7 +1512,7 @@
     "message": "Perché “13 anni fa” non basta per sapere l’anno?"
   },
   "guideFaqYearsA": {
-    "message": "YouTube arrotonda per difetto, quindi “13 anni fa” può voler dire due anni diversi. Quando conta per il tuo filtro, MetaGroove chiede a YouTube la data esatta (una piccola richiesta, ricordata per 180 giorni) e mostra l’anno accanto alla data."
+    "message": "YouTube arrotonda per difetto, quindi “13 anni fa” può voler dire due anni diversi. MetaGroove chiede a YouTube la data esatta dei video che hai sullo schermo (una piccola richiesta per ognuno, ricordata per 180 giorni) e mostra l’anno accanto alla data. Se YouTube non risponde vedi i due anni possibili, come 2012–13."
   },
   "guideFaqUploadQ": {
     "message": "Perché non posso scegliere gli anni ’90?"
@@ -1506,7 +1524,7 @@
     "message": "Ho cambiato qualcosa e una pagina aperta non ha reagito."
   },
   "guideFaqReloadA": {
-    "message": "I filtri valgono subito sulle pagine aperte. Accendere o spegnere un intero sito vale solo per le pagine aperte o ricaricate dopo; il popup propone di ricaricare."
+    "message": "I filtri agiscono solo nella scheda in cui li hai accesi, e lì valgono subito. Accendere o spegnere un sito intero vale solo per le pagine aperte o ricaricate dopo; il popup propone la ricarica."
   },
   "guideFaqPlaybackQ": {
     "message": "Un video di YouTube si blocca, carica all’infinito o non parte."
@@ -1518,7 +1536,7 @@
     "message": "Cosa invia MetaGroove, e a chi?"
   },
   "guideFaqPrivacyA": {
-    "message": "Le tue impostazioni restano nel browser. MetaGroove parla solo con YouTube e SoundCloud (e con Google, se aggiungi una chiave API), per chiedere cose come la data di un video o l’elenco di un canale. I suggerimenti vengono cercati con la tua sessione YouTube, quindi YouTube può contarli come tue ricerche. Niente statistiche, niente tracciamento."
+    "message": "Le tue impostazioni restano nel browser. MetaGroove parla solo con YouTube e SoundCloud (e con Google, se aggiungi una chiave API), per chiedere cose come la data di un video o l’elenco di un canale. Con gli anni impostati, le tue ricerche su YouTube portano con sé quegli anni. I suggerimenti vengono cercati con la tua sessione YouTube, quindi YouTube può contarli come tue ricerche. L’elenco dei video che hai visto non esce mai dal browser. Niente statistiche, niente tracciamento."
   },
   "guideFaqMusicQ": {
     "message": "Funziona su YouTube Music?"
@@ -1571,6 +1589,9 @@
   "whyHashtags": {
     "message": "Hashtag"
   },
+  "whyKinds": {
+    "message": "Dirette, anteprime, mix"
+  },
   "whyNone": {
     "message": "Tutti i $1 $2 sono dentro $3"
   },
@@ -1616,7 +1637,178 @@
   "noticeDatesUnread": {
     "message": "In questa pagina non riesco a leggere le date di YouTube: i video senza data restano visibili."
   },
+  "noticeSubscriptions": {
+    "message": "Le Iscrizioni mostrano le novità, quindi in questa pagina gli anni non valgono. Puoi cambiarlo in Opzioni → Comportamento."
+  },
   "mgReasonSharedWord": {
     "message": "1 parola in comune"
+  },
+  "onbIntroTitle": {
+    "message": "Torna negli anni che scegli tu"
+  },
+  "onbIntroText": {
+    "message": "YouTube e SoundCloud ti spingono sempre le novità. Scegli un periodo e MetaGroove lascia solo ciò che è stato caricato allora: la musica, i canali, i video di quel tempo."
+  },
+  "onbDoSearch": {
+    "message": "Ricerca"
+  },
+  "onbDoSearchText": {
+    "message": "Su YouTube, una ricerca ti riporta i video dei tuoi anni, non quelli di oggi."
+  },
+  "onbDoChannel": {
+    "message": "Canali"
+  },
+  "onbDoChannelText": {
+    "message": "Apri un artista e vedi cosa pubblicava in quegli anni, anche tra migliaia di caricamenti."
+  },
+  "onbDoYear": {
+    "message": "Ogni video"
+  },
+  "onbDoYearText": {
+    "message": "“13 anni fa” riceve accanto il suo vero anno: 2013."
+  },
+  "onbDoBack": {
+    "message": "Torna a oggi"
+  },
+  "onbDoBackText": {
+    "message": "Un clic sull’indicatore, o una scheda nuova: torna indietro nel tempo solo la scheda che scegli."
+  },
+  "onbUseTitle": {
+    "message": "Come si usa"
+  },
+  "onbUseText": {
+    "message": "Ora non devi impostare niente: scegli gli anni quando vuoi tornare indietro."
+  },
+  "onbUsePick": {
+    "message": "1. Scegli gli anni"
+  },
+  "onbUsePickText": {
+    "message": "Su YouTube o SoundCloud, clicca l’icona di MetaGroove nella barra e scegli un periodo. Se non la vedi, apri il menu delle estensioni e fissala."
+  },
+  "onbUseBrowse": {
+    "message": "2. Naviga come sempre"
+  },
+  "onbUseBrowseText": {
+    "message": "Cerca, apri canali, segui i suggerimenti. I filtri restano in questa scheda e nei link che apri da qui."
+  },
+  "onbUseCheck": {
+    "message": "3. Controlla cosa manca"
+  },
+  "onbUseCheckText": {
+    "message": "“Mostra i nascosti” riporta tutto, sbiadito, ognuno con il suo motivo."
+  },
+  "onbUsePause": {
+    "message": "4. Torna al presente"
+  },
+  "onbUsePauseText": {
+    "message": "Premi il pulsante rotondo dell’indicatore nell’angolo, oppure $1. Di nuovo per tornare indietro."
+  },
+  "onbUsePauseNone": {
+    "message": "Premi il pulsante rotondo dell’indicatore nell’angolo. Di nuovo per tornare indietro."
+  },
+  "onbPrefsTitle": {
+    "message": "Come deve comportarsi"
+  },
+  "onbPrefsText": {
+    "message": "Sono già impostati come serve a quasi tutti. Li ritrovi nelle Opzioni."
+  },
+  "onbPrefsSites": {
+    "message": "Dove funziona"
+  },
+  "onbPrefsHow": {
+    "message": "Cosa fa da solo"
+  },
+  "onbPrefYear": {
+    "message": "Mostra l’anno esatto su ogni video"
+  },
+  "onbPrefYearDesc": {
+    "message": "Chiede a YouTube la data dei video che hai sullo schermo."
+  },
+  "onbPrefBadge": {
+    "message": "Mostra l’indicatore nella pagina"
+  },
+  "onbPrefBadgeDesc": {
+    "message": "I tuoi anni e un pulsante per accendere e spegnere, in un angolo. Sparisce a schermo intero."
+  },
+  "onbPrefWatchedDesc": {
+    "message": "Una barra rossa sotto l’immagine. YouTube dimentica, MetaGroove no."
+  },
+  "onbPrefShorts": {
+    "message": "Nascondi gli Shorts di YouTube"
+  },
+  "onbPrefShortsDesc": {
+    "message": "Sono arrivati solo nel 2020."
+  },
+  "onbDemoPeriods": {
+    "message": "Prova un periodo"
+  },
+  "onbDemoToday": {
+    "message": "Tutti gli anni"
+  },
+  "optGroupPeriod": {
+    "message": "Mentre sei nel passato"
+  },
+  "prefSearchInYears": {
+    "message": "Cerca su YouTube nei tuoi anni"
+  },
+  "prefSearchInYearsDesc": {
+    "message": "Con gli anni impostati, una ricerca su YouTube viene rifatta per quel periodo, così i risultati vengono da allora. Spento: i risultati di oggi, filtrati."
+  },
+  "mgYearRangeTitle": {
+    "message": "Uno di questi due anni: YouTube non ha dato la data esatta"
+  },
+  "rangeAsk": {
+    "message": "In quali anni vuoi tornare?"
+  },
+  "popupGoThere": {
+    "message": "Vai alla musica di quegli anni"
+  },
+  "homeTitle": {
+    "message": "Sei nel $1"
+  },
+  "homeText": {
+    "message": "La home di YouTube consiglia solo video recenti, quindi qui resta poco. Cerca come sempre, i risultati vengono dai tuoi anni, oppure parti da qui:"
+  },
+  "homeTextPlain": {
+    "message": "La home di YouTube consiglia solo video recenti, quindi qui resta poco. Parti da qui:"
+  },
+  "homeLinks": {
+    "message": "I più visti nel $1"
+  },
+  "periodTopicMusic": {
+    "message": "Musica"
+  },
+  "periodTopicGames": {
+    "message": "Videogiochi"
+  },
+  "periodTopicComedy": {
+    "message": "Comicità"
+  },
+  "periodTopicFilm": {
+    "message": "Film"
+  },
+  "onbPrefSearchDesc": {
+    "message": "I risultati vengono dal periodo che hai scelto."
+  },
+  "guidePastTitle": {
+    "message": "Torna nel 2012"
+  },
+  "guidePastStep1": {
+    "message": "Clicca l’icona di MetaGroove e scegli i tuoi anni, per esempio dal 2012 al 2012."
+  },
+  "guidePastStep2": {
+    "message": "Cerca su YouTube come sempre: i risultati vengono da quegli anni. Le date che scrivi tu, come before:2009-06-01, restano come sono."
+  },
+  "guidePastStep3": {
+    "message": "Non sai cosa cercare? Nella home di YouTube una scheda di MetaGroove porta a musica, giochi, comicità e film più visti di quegli anni."
+  },
+  "guidePastStep4": {
+    "message": "Per tornare a oggi, premi il pulsante rotondo dell’indicatore nell’angolo, o apri semplicemente una nuova scheda."
+  },
+  "guideFaqScSearchQ": {
+    "message": "Perché una ricerca su SoundCloud mostra così poco?"
+  },
+  "guideFaqScSearchA": {
+    "message": "Su YouTube MetaGroove chiede risultati dei tuoi anni. Su SoundCloud può solo filtrare i risultati che il sito dà, quasi tutti recenti. I profili degli artisti funzionano meglio: aprine uno e scorri."
   }
 }

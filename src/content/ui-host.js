@@ -5,8 +5,9 @@
 // attribute on <html>), so the shared tokens (MG.uiStyles) pick the palette.
 //
 // Also the status badge, shared by the three platforms through lifecycle.js:
-// a pill in a corner (prefs.statusBadgeCorner) that opens a small panel with
-// the counts, the search state, Stop, "show hidden" and "open MetaGroove".
+// a pill in a corner (prefs.statusBadgeCorner). Its round button turns the
+// filters of this tab on and off; the rest of it opens a small panel with the
+// counts, the search state, Stop, "show hidden" and "open MetaGroove".
 
 'use strict';
 
@@ -67,7 +68,8 @@ globalThis.MG = globalThis.MG || {};
 
   // === Status badge ===
   // api: { getState() → { enabled, hidden, scanned, pruned, busy, scan, reveal,
-  //        filters, prefs }, setReveal(bool), stopScan(), canStop() }
+  //        filters, prefs }, setReveal(bool), setEnabled(bool), stopScan(),
+  //        canStop() }
 
   const CORNERS = {
     br: { bottom: '20px', right: '20px' },
@@ -87,7 +89,9 @@ globalThis.MG = globalThis.MG || {};
   function createStatusBadge(api) {
     let hostRef = null;
     let rootRef = null;
-    let pill = null;
+    let pill = null;           // the frame around the two buttons
+    let power = null;
+    let more = null;
     let panel = null;
     let open = false;
     let lastKey = '';
@@ -118,14 +122,15 @@ globalThis.MG = globalThis.MG || {};
       host.style.position = 'fixed';
       host.style.zIndex = '2147483000';
 
-      pill = h('button', { type: 'button', class: 'mgb-pill', aria: { expanded: false, controls: 'mgb-panel', haspopup: 'dialog' } });
+      power = h('button', { type: 'button', class: 'mgb-lamp', role: 'switch', on: { click: toggle } });
+      more = h('button', { type: 'button', class: 'mgb-more', on: { click: () => (api.getState().enabled ? setOpen(!open) : toggle()) } });
+      pill = h('div', { class: 'mgb-pill', role: 'group', aria: { label: 'MetaGroove' } }, power, more);
       panel = h('div', { class: 'mgb-panel', id: 'mgb-panel', role: 'dialog', aria: { label: 'MetaGroove' }, hidden: true });
       const wrap = h('div', { class: 'mgb' }, panel, pill);
       root.append(wrap);
 
-      pill.addEventListener('click', () => setOpen(!open));
       root.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); pill.focus(); }
+        if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); more.focus(); }
       });
       document.addEventListener('pointerdown', (e) => {
         if (open && !e.composedPath().includes(hostRef)) setOpen(false);
@@ -139,17 +144,26 @@ globalThis.MG = globalThis.MG || {};
     function unmount() {
       if (!hostRef) return;
       releaseHost(hostRef);
-      hostRef = rootRef = pill = panel = null;
+      hostRef = rootRef = pill = power = more = panel = null;
       open = false;
       lastKey = '';
       lastHidden = null;
       panelStrip = null;
     }
 
+    // Filters on or off, in this tab only. With no filter chosen yet there is
+    // nothing to turn on: the popup asks for the years.
+    function toggle() {
+      const s = api.getState();
+      if (s.enabled) { setOpen(false); api.setEnabled(false); return; }
+      if (MG.schema.hasActiveFilters(s.filters)) api.setEnabled(true);
+      else MG.sendMessage({ action: MG.MSG.UI_OPEN, target: 'popup' });
+    }
+
     function setOpen(next) {
       open = next;
       if (!pill) return;
-      pill.setAttribute('aria-expanded', String(open));
+      more.setAttribute('aria-expanded', String(open));
       panel.hidden = !open;
       if (open) {
         renderPanel(api.getState());
@@ -159,7 +173,7 @@ globalThis.MG = globalThis.MG || {};
     }
 
     function describe(s) {
-      if (!s.enabled) return { kind: 'off', iconName: 'pause', label: t('pgBadgePaused') };
+      if (!s.enabled) return { kind: 'off', iconName: 'power', label: t('pgBadgeOff') };
       if (s.busy) {
         // The channel index reads far more than the page shows: count what it read.
         const n = s.scan && s.scan.mode === 'index' && s.scan.progress ? s.scan.progress : s.scanned;
@@ -233,9 +247,9 @@ globalThis.MG = globalThis.MG || {};
       MGUI.append(panel, [
         h('div', { class: 'mgb-head' },
           h('strong', { class: 'mg-wordmark', text: 'MetaGroove' }),
-          h('button', { type: 'button', class: 'mg-icon-btn', aria: { label: t('uiClose') }, on: { click: () => { setOpen(false); pill.focus(); } } }, icon('x', 14))),
+          h('button', { type: 'button', class: 'mg-icon-btn', aria: { label: t('uiClose') }, on: { click: () => { setOpen(false); more.focus(); } } }, icon('x', 14))),
         h('div', { class: 'mgb-body' },
-          h('p', { class: 'mgb-sum', text: s.enabled ? MGUI.format.filtersSummary(s.filters) : t('pgBadgePausedLong') }),
+          h('p', { class: 'mgb-sum', text: MGUI.format.filtersSummary(s.filters) }),
           pageInsight(s),
           kv,
           s.scan && s.scan.partial ? h('p', { class: 'mgb-warn' }, icon('alert', 13), t('pgPanelPartial')) : null,
@@ -255,9 +269,11 @@ globalThis.MG = globalThis.MG || {};
         Object.assign(hostRef.style, CORNERS[corner]);
         rootRef.querySelector('.mgb').dataset.corner = corner;
       }
+      if (!s.enabled && open) setOpen(false);
       const d = describe(s);
-      // The year range rides on the pill as its band while the filter is on.
-      const y = s.enabled && s.filters && s.filters.year && s.filters.year.enabled ? MGUI.format.yearSummary(s.filters.year) : '';
+      // The year range rides on the pill as its band: the years in use, or the
+      // ones a click goes back to.
+      const y = s.filters && s.filters.year && s.filters.year.enabled ? MGUI.format.yearSummary(s.filters.year) : '';
       const key = `${d.kind}|${d.label}|${y}|${open ? JSON.stringify(s) : ''}`;
       if (key === lastKey) return;
       lastKey = key;
@@ -272,11 +288,21 @@ globalThis.MG = globalThis.MG || {};
         lastHidden = s.hidden;
       }
       pill.dataset.kind = d.kind;
-      MGUI.append(clear(pill), [
-        h('span', { class: 'mgb-lamp', aria: { hidden: true } }, icon(d.iconName, 14, d.spin ? 'mgb-spin' : '')),
+      clear(power).append(icon(d.spin ? d.iconName : 'power', 14, d.spin ? 'mgb-spin' : ''));
+      const action = t(s.enabled ? 'pgBadgeTurnOff' : 'pgBadgeTurnOn');
+      power.setAttribute('aria-checked', String(s.enabled));
+      power.setAttribute('aria-label', action);
+      power.title = action;
+      MGUI.append(clear(more), [
         h('span', { class: 'mgb-label', text: d.label }),
         y ? h('span', { class: 'mg-band mgb-range', aria: { hidden: true }, text: y }) : null]);
-      pill.setAttribute('aria-label', `MetaGroove: ${d.label}`);
+      more.setAttribute('aria-label', `MetaGroove: ${d.label}${y ? `, ${y}` : ''}`);
+      more.title = s.enabled ? t('pgBadgeDetails') : action;
+      if (s.enabled) {
+        more.setAttribute('aria-haspopup', 'dialog');
+        more.setAttribute('aria-controls', 'mgb-panel');
+        more.setAttribute('aria-expanded', String(open));
+      } else ['aria-haspopup', 'aria-controls', 'aria-expanded'].forEach(name => more.removeAttribute(name));
       if (open) {
         const active = rootRef.activeElement;
         const focusKey = active && active.dataset ? active.dataset.fk : null;
@@ -295,10 +321,10 @@ globalThis.MG = globalThis.MG || {};
   // as a small outlined label in the strip face. It lives in the platform's
   // own DOM (no Shadow DOM), so it carries its style inline and takes the
   // colour of the text around it, which suits both light and dark pages.
-  function yearTag(year) {
+  function yearTag(year, exact = true) {
     const span = document.createElement('span');
     span.className = 'metagroove-year';
-    span.title = t('mgYearExactTitle');
+    span.title = exact ? t('mgYearExactTitle') : t('mgYearRangeTitle');
     span.textContent = String(year);
     Object.assign(span.style, {
       display: 'inline-block',

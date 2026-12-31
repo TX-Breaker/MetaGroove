@@ -28,6 +28,7 @@
     PRUNE_THRESHOLD,
     log: () => {},
     getEffective: () => rt.effective,
+    activeFilters: () => rt.activeFilters(),
     getPrefs: () => rt.prefs,
     isScanning: () => scanning,
     setScanning: (v) => { scanning = v; },
@@ -73,6 +74,10 @@
   const exploration = MG.yt.createExploration(ctx);
   ctx.exploration = exploration;
 
+  const period = MG.yt.createPeriod(ctx);
+  const watched = MG.yt.createWatched(ctx);
+  const upNext = MG.yt.createUpNext(ctx);
+
   // === Batch pipeline: card → verdict → hide/show ===
 
   const processedVideoIds = new Set();
@@ -97,8 +102,7 @@
   }
 
   function processVideoNode(videoNode) {
-    const effective = rt.effective;
-    if (!effective || !effective.enabled) return;
+    if (!rt.judging()) return;
     if (rt.prefs?.filterSidebar === false && isRecommendationNode(videoNode)) {
       rt.release(extract.normalizeContainer(videoNode));
       return;
@@ -141,17 +145,24 @@
 
   // Returns true when the page has just turned out to be unreadable.
   function noteDate(range) {
-    if (datesUnreadable) return false;
+    if (datesUnreadable || yearsOff()) return false;
     datesSeen++;
     if (range) datesRead++;
-    const year = rt.effective.filters.year;
+    const year = rt.activeFilters().year;
     if (!year?.enabled || year.includeUnknown || datesSeen < DATES_SAMPLE || datesRead > datesSeen * 0.1) return false;
     datesUnreadable = true;
     return true;
   }
 
+  // The Subscriptions page shows what is new from the channels the user
+  // follows: inside past years it would be empty, so the years skip it.
+  function yearsOff() {
+    return location.pathname === '/feed/subscriptions' && rt.prefs?.keepSubscriptions !== false;
+  }
+  ctx.yearsOff = yearsOff;
+
   function currentFilters() {
-    const filters = rt.effective.filters;
+    const filters = yearsOff() ? filtersWithoutYear(rt.activeFilters()) : rt.activeFilters();
     return datesUnreadable ? { ...filters, year: { ...filters.year, includeUnknown: true } } : filters;
   }
 
@@ -229,22 +240,21 @@
             yearMax: range ? range.max : null
           };
           verdicts.remember(videoId, verdict);
-          if (range) scan.trackYearForEarlyStop(range.max);
+          if (range) scan.trackYearForEarlyStop(range.max, videoId);
         }
         // Also for verdicts restored from the last visit: the resolver asks
         // once per video.
-        if (yearResolver.needsExactYear(verdict)) yearResolver.queueExactYear(videoId);
+        yearResolver.request(videoNode, videoId, verdict);
 
         const years = verdict.yearMax != null ? { min: verdict.yearMin, max: verdict.yearMax } : null;
         if (verdict.filtered) {
           rt.markHidden(videoNode, { ruleId: verdict.ruleId, detail: verdict.detail }, years);
         } else {
           rt.markShown(videoNode, years);
-          // Only an exact year is worth showing; ambiguous ones stay blank until
-          // the resolver fills them in a moment later.
-          if (rt.prefs?.showYearBadge && verdict.year) {
-            const year = verdict.year;
-            requestAnimationFrame(() => yearBadge.inject(videoNode, `${year}`));
+          // Ambiguous years stay blank for the moment the resolver needs.
+          const label = rt.prefs?.showYearBadge ? yearResolver.labelFor(videoId, verdict) : null;
+          if (label) {
+            requestAnimationFrame(() => yearBadge.inject(videoNode, label));
           } else {
             yearBadge.remove(videoNode);
           }
@@ -367,6 +377,13 @@
   function onPrefs(before) {
     refreshLogger();
     if (before.showYearBadge !== rt.prefs.showYearBadge) yearBadge.removeAll();
+    if (before.searchInYears !== rt.prefs.searchInYears) period.onChange();
+    if (before.markWatched !== rt.prefs.markWatched) watched.onPrefs();
+    if (before.keepSubscriptions !== rt.prefs.keepSubscriptions && location.pathname === '/feed/subscriptions') {
+      verdicts.clear();
+      rt.rejudge();
+    }
+    if (before.exploration?.autoSelectRelatedChip !== rt.prefs.exploration?.autoSelectRelatedChip) chips.watchRelatedChip();
     if (JSON.stringify(before.exploration) !== JSON.stringify(rt.prefs.exploration)) exploration.onPrefsChanged();
     statusBadge.update();
   }
@@ -394,6 +411,7 @@
     scan.invalidate();
     channelIndex.removePanel();
     exploration.resetForNewFilters();
+    period.onChange();
 
     if (rt.effective.enabled) {
       statusBadge.update('ready');
@@ -403,8 +421,12 @@
   }
 
   let navigationTimer = null;
+  let hadYearsOff = false;
 
   function onNavigate() {
+    watched.onPage();
+    // What the years decided on other pages does not hold there, or back.
+    if (yearsOff() !== hadYearsOff) { hadYearsOff = yearsOff(); verdicts.clear(); }
     channelIndex.abort();
     channelIndex.removePanel();
 
@@ -425,11 +447,13 @@
     chips.resetRelatedChip();
     scan.reset();
     exploration.onNavigate();
+    period.onPage();
 
     ctx.log('SPA navigation ->', location.pathname);
     clearTimeout(navigationTimer);
     navigationTimer = setTimeout(async () => {
       rt.rescanAll();
+      chips.watchRelatedChip();
       exploration.maybeStart();
       await scan.selectSmartSortingTab();
       scan.maybeAutoStart();
@@ -446,6 +470,11 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) verdicts.saveFor(); });
     window.addEventListener('pagehide', () => verdicts.saveFor());
     statusBadge.update();
+    period.onPage();
+    hadYearsOff = yearsOff();
+    watched.start();
+    chips.watchRelatedChip();
+    upNext.start();
   }
 
   function onStart() {
@@ -472,6 +501,9 @@
     pageInfo,
     panelRows,
     cleanup: { hideShorts: 'data-mg-no-shorts' },
+    pageFlags: (filters, prefs) => ({ 'data-mg-no-endscreen': upNext.wanted(filters, prefs) }),
+    // Year labels are not a filter: they stay in tabs where MetaGroove is off.
+    readsWhenOff: (prefs) => !!prefs.showYearBadge,
     getScanned: () => ctx.counters.scanned,
     isBusy: () => isProcessingBatch || processingQueue.length > 0,
     scan: {
@@ -483,7 +515,8 @@
     onReapply,
     onPrefs,
     onNavigate,
-    notice: () => (datesUnreadable ? MG.t('noticeDatesUnread') : null)
+    notice: () => (yearsOff() && rt.activeFilters().year.enabled ? MG.t('noticeSubscriptions')
+      : datesUnreadable ? MG.t('noticeDatesUnread') : null)
   });
   ctx.runtime = rt;
 
@@ -491,12 +524,12 @@
   // The scan's own chip click already rescans, so a synthetic click must not
   // trigger a second reset here.
   document.addEventListener('click', (e) => {
-    const effective = rt.effective;
-    if (!effective || !effective.enabled) return;
+    if (!rt.judging()) return;
     if (scan.isSelfChipClick()) return;
     const chip = e.target.closest('yt-chip-cloud-chip-renderer, chip-view-model');
     if (!chip) return;
     ctx.log('sort chip clicked by user, rescanning');
+    scan.markStale();
     resetProcessed();
     setTimeout(() => rt.rescanAll(), 1000);
   }, true);
